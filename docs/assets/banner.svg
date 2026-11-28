@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="OnMon v60 — RTSS'siz Gerçek FPS ve Donanım Monitörü">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090b10"/>
+      <stop offset="100%" stop-color="#111622"/>
+    </linearGradient>
+    <linearGradient id="hexGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#181e2c"/>
+      <stop offset="100%" stop-color="#0b0e16"/>
+    </linearGradient>
+    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00c8ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#00c8ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glowSpot" cx="0.78" cy="0.25" r="0.55">
+      <stop offset="0%" stop-color="#00c8ff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#00c8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="340" rx="16" fill="url(#bgGrad)" stroke="#1e2638" stroke-width="1.5"/>
+  <rect width="1200" height="340" rx="16" fill="url(#glowSpot)"/>
+
+  <!-- Subtle background grid -->
+  <g stroke="#1a2234" stroke-width="1" opacity="0.55">
+    <line x1="0" y1="85" x2="1200" y2="85"/>
+    <line x1="0" y1="170" x2="1200" y2="170"/>
+    <line x1="0" y1="255" x2="1200" y2="255"/>
+    <line x1="240" y1="0" x2="240" y2="340"/>
+    <line x1="480" y1="0" x2="480" y2="340"/>
+    <line x1="720" y1="0" x2="720" y2="340"/>
+    <line x1="960" y1="0" x2="960" y2="340"/>
+  </g>
+
+  <!-- Left: Logo & Title -->
+  <g transform="translate(54, 48)">
+    <polygon points="36,4 64,20 64,52 36,68 8,52 8,20" fill="url(#hexGrad)" stroke="#00c8ff" stroke-width="3" stroke-linejoin="round"/>
+    <polyline points="14,38 23,38 28.5,22 35,50 42,26 47.5,38 58,38" fill="none" stroke="#82f0ff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="86" y="42" fill="#e7edf7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.8">OnMon</text>
+    <rect x="230" y="18" width="54" height="24" rx="6" fill="#0d2536" stroke="#00c8ff" stroke-opacity="0.5"/>
+    <text x="257" y="34" text-anchor="middle" fill="#00c8ff" font-family="Consolas, monospace" font-size="13" font-weight="700">v60</text>
+    <text x="86" y="65" fill="#00c8ff" font-family="Consolas, monospace" font-size="12" font-weight="700" letter-spacing="1.2">WINDOWS 10/11 x64 · NATIVE C# / GDI+</text>
+  </g>
+
+  <text x="54" y="158" fill="#e7edf7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="25" font-weight="700">Oyunlara DLL enjekte etmeden gerçek FPS,</text>
+  <text x="54" y="191" fill="#e7edf7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="25" font-weight="700">%1 Low ve kare süresi ölçen hafif donanım monitörü.</text>
+  <text x="54" y="224" fill="#8b97ad" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">DirectX 9–12 · Vulkan · OpenGL · 2. Monitör · Mini HUD · Telefon QR · OBS Overlay</text>
+
+  <!-- Spec pills -->
+  <g transform="translate(54, 254)" font-family="Consolas, monospace" font-size="12.5" font-weight="700">
+    <rect x="0" y="0" width="224" height="32" rx="7" fill="#121826" stroke="#25324a"/>
+    <text x="112" y="20" text-anchor="middle" fill="#82f0ff">ETW / PresentMon (No RTSS)</text>
+
+    <rect x="236" y="0" width="182" height="32" rx="7" fill="#121826" stroke="#25324a"/>
+    <text x="327" y="20" text-anchor="middle" fill="#e7edf7">~0.2% CPU · ~20 MB RAM</text>
+
+    <rect x="430" y="0" width="170" height="32" rx="7" fill="#121826" stroke="#25324a"/>
+    <text x="515" y="20" text-anchor="middle" fill="#22c55e">Win 11 HVCI · PawnIO</text>
+  </g>
+
+  <!-- Right: Live FPS Telemetry Card -->
+  <g transform="translate(706, 34)">
+    <rect width="440" height="272" rx="12" fill="#0d111a" stroke="#2a3752" stroke-width="1.5"/>
+    <rect x="0" y="0" width="4" height="272" rx="2" fill="#00c8ff"/>
+
+    <text x="20" y="28" fill="#8b97ad" font-family="Consolas, monospace" font-size="11" font-weight="700" letter-spacing="0.8">ETW REALTIME FPS · ANTI-CHEAT SAFE</text>
+    <rect x="330" y="14" width="90" height="20" rx="5" fill="#122738"/>
+    <text x="375" y="28" text-anchor="middle" fill="#00c8ff" font-family="Consolas, monospace" font-size="11" font-weight="700">DX12 / VK</text>
+
+    <text x="20" y="84" fill="#00c8ff" font-family="Consolas, monospace" font-size="52" font-weight="700">165</text>
+    <text x="122" y="84" fill="#8b97ad" font-family="Consolas, monospace" font-size="18" font-weight="700">FPS</text>
+
+    <text x="420" y="62" text-anchor="end" fill="#8b97ad" font-family="Consolas, monospace" font-size="12">1% Low <tspan fill="#e7edf7" font-weight="700">138</tspan></text>
+    <text x="420" y="83" text-anchor="end" fill="#8b97ad" font-family="Consolas, monospace" font-size="12">Frame Time <tspan fill="#e7edf7" font-weight="700">6.1 ms</tspan></text>
+
+    <!-- Sparkline -->
+    <g transform="translate(20, 100)">
+      <rect width="400" height="72" rx="6" fill="#090c13" stroke="#1b2335"/>
+      <line x1="0" y1="24" x2="400" y2="24" stroke="#171f2e" stroke-width="1"/>
+      <line x1="0" y1="48" x2="400" y2="48" stroke="#171f2e" stroke-width="1"/>
+      <path d="M 8,44 L 38,38 L 68,42 L 98,30 L 128,34 L 158,24 L 188,28 L 218,36 L 248,22 L 278,26 L 308,18 L 338,28 L 368,20 L 392,24 L 392,68 L 8,68 Z" fill="url(#chartFill)"/>
+      <polyline points="8,44 38,38 68,42 98,30 128,34 158,24 188,28 218,36 248,22 278,26 308,18 338,28 368,20 392,24" fill="none" stroke="#00c8ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- CPU / GPU / RAM mini rows -->
+    <g transform="translate(20, 190)" font-family="Consolas, monospace" font-size="12">
+      <rect x="0" y="0" width="126" height="64" rx="7" fill="#121724" stroke="#1e2638"/>
+      <text x="10" y="18" fill="#8b97ad" font-size="10.5" font-weight="700">CPU</text>
+      <text x="116" y="18" text-anchor="end" fill="#00c8ff" font-size="10.5" font-weight="700">54°C</text>
+      <text x="10" y="42" fill="#e7edf7" font-size="17" font-weight="700">31%</text>
+      <rect x="10" y="50" width="106" height="4" rx="2" fill="#1e273a"/>
+      <rect x="10" y="50" width="34" height="4" rx="2" fill="#00c8ff"/>
+
+      <rect x="137" y="0" width="126" height="64" rx="7" fill="#121724" stroke="#1e2638"/>
+      <text x="147" y="18" fill="#8b97ad" font-size="10.5" font-weight="700">GPU</text>
+      <text x="253" y="18" text-anchor="end" fill="#f59e0b" font-size="10.5" font-weight="700">63°C</text>
+      <text x="147" y="42" fill="#e7edf7" font-size="17" font-weight="700">82%</text>
+      <rect x="147" y="50" width="106" height="4" rx="2" fill="#1e273a"/>
+      <rect x="147" y="50" width="86" height="4" rx="2" fill="#f59e0b"/>
+
+      <rect x="274" y="0" width="126" height="64" rx="7" fill="#121724" stroke="#1e2638"/>
+      <text x="284" y="18" fill="#8b97ad" font-size="10.5" font-weight="700">S.M.A.R.T.</text>
+      <text x="390" y="18" text-anchor="end" fill="#22c55e" font-size="10.5" font-weight="700">98%</text>
+      <text x="284" y="42" fill="#e7edf7" font-size="17" font-weight="700">42 TBW</text>
+      <rect x="284" y="50" width="106" height="4" rx="2" fill="#1e273a"/>
+      <rect x="284" y="50" width="102" height="4" rx="2" fill="#22c55e"/>
+    </g>
+  </g>
+</svg>

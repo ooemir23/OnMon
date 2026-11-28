@@ -1,3 +1,5 @@
+![OnMon — RTSS'siz Gerçek FPS ve Donanım Monitörü](docs/assets/banner.svg)
+
 # OnMon — RTSS'siz Gerçek FPS, %1 Low & Native Windows Donanım Monitörü
 
 [![Windows 10/11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=flat-square&logo=windows)](https://onmon.ooemir.com/)
@@ -10,6 +12,8 @@
 - **Web Sitesi:** [onmon.ooemir.com](https://onmon.ooemir.com/)
 - **Doğrudan İndirme:** [`ProSystemMonitor.exe` (v60)](https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe)
 - **Diller:** Türkçe / English (uygulama içinden anında geçiş)
+
+![OnMon — 2. Monitör, Mini HUD, OBS Overlay ve Telefon QR Önizleme](docs/assets/showcase.svg)
 
 ---
 
