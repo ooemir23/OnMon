@@ -1,4 +1,4 @@
 version=60
 file=ProSystemMonitor.exe
-sha256=d95010137321d0ee7a7ef8dc335e42bf4e5497b8150670ad92280326e5fd2e99
+sha256=64cf43aa91786e05aecce4bf060c1dd16f16ef98c756ace0f9ec9df443ea5b5d
 notes=v60 Mega Update + Ultra-Low Idle CPU: In-game Mini Overlay HUD, Media Player widget, Auto Night Mode, C/F & 12h/24h & Prayer toggle, Custom Alert Thresholds + Beep, First-Run Wizard, Online Community Gallery, Live Tray Temp Icon, Battery runtime/W + SMART health + Wi-Fi + Peak Min/Max, .onmonbak Backup/Restore, and lightweight idle CPU optimizations.
