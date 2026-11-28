@@ -59,6 +59,11 @@ namespace ProSystemMonitor
         /// <summary>version.txt dosyasını okur. Hata olursa false döner ve Status'a yazar.</summary>
         public static bool Check()
         {
+            if (StoreSupport.IsStoreManaged)
+            {
+                Status = L.T("Güncellemeler mağaza üzerinden yönetilir (" + StoreSupport.ChannelLabel + ").", "Updates are managed by " + StoreSupport.ChannelLabel + ".");
+                return false;
+            }
             try
             {
                 string txt;
@@ -101,6 +106,11 @@ namespace ProSystemMonitor
         /// <summary>Yeni exe'yi indirir, çalışan exe ile değiştirir ve uygulamayı yeniden başlatır. Hata varsa mesaj döner, başarılıysa null.</summary>
         public static string ApplyUpdate()
         {
+            if (StoreSupport.IsStoreManaged)
+            {
+                Status = L.T("Güncellemeler mağaza üzerinden yönetilir (" + StoreSupport.ChannelLabel + ").", "Updates are managed by " + StoreSupport.ChannelLabel + ".");
+                return Status;
+            }
             if (Busy) return L.T("Güncelleme zaten sürüyor", "Update already in progress");
             Busy = true;
             try

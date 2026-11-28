@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://onmon.ooemir.com/sitemap.xml

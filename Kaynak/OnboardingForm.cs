@@ -17,6 +17,9 @@ namespace ProSystemMonitor
         private string _selLayout = "bento";
         private string _selTheme = "rog";
         private int _selScreenIdx;
+        private bool _selPrayer = AppPrefs.ShowPrayer;
+        private bool _selWeather = AppPrefs.ShowWeather;
+        private string _selCity = "istanbul";
 
         public OnboardingForm(DashboardForm d)
         {
@@ -25,6 +28,7 @@ namespace ProSystemMonitor
             {
                 if (!string.IsNullOrEmpty(_d._layout)) _selLayout = _d._layout;
                 if (_d._th != null) _selTheme = _d._th.Id;
+                if (!string.IsNullOrEmpty(_d._city)) _selCity = _d._city;
                 Screen cur = Screen.FromControl(_d);
                 Screen[] all = Screen.AllScreens;
                 for (int i = 0; i < all.Length; i++) if (all[i].DeviceName == cur.DeviceName) { _selScreenIdx = i; break; }
@@ -35,21 +39,21 @@ namespace ProSystemMonitor
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(680, 470);
+            ClientSize = new Size(680, 486);
             BackColor = ModernColors.CanvasBg;
             ForeColor = ModernColors.Text;
             Font = new Font("Segoe UI", 9.5f);
             TopMost = true;
             try { Icon = Program.TrayIcon(); } catch { }
 
-            var hdr = new Panel { Dock = DockStyle.Top, Height = 82, BackColor = ModernColors.SidebarBg };
+            var hdr = new Panel { Dock = DockStyle.Top, Height = 98, BackColor = ModernColors.SidebarBg };
             hdr.Paint += delegate (object s, PaintEventArgs e)
             {
                 using (var pn = new Pen(ModernColors.Border)) e.Graphics.DrawLine(pn, 0, hdr.Height - 1, hdr.Width, hdr.Height - 1);
             };
             _lblStep = new Label { Left = 24, Top = 14, Width = 200, Height = 18, ForeColor = Themes.Get(_selTheme).A1, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), BackColor = ModernColors.SidebarBg };
-            _lblTitle = new Label { Left = 24, Top = 34, Width = 620, Height = 28, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 14f, FontStyle.Bold), BackColor = ModernColors.SidebarBg };
-            _lblSub = new Label { Left = 24, Top = 60, Width = 620, Height = 18, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 8.8f), BackColor = ModernColors.SidebarBg };
+            _lblTitle = new Label { Left = 24, Top = 34, Width = 620, Height = 32, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 14f, FontStyle.Bold), BackColor = ModernColors.SidebarBg };
+            _lblSub = new Label { Left = 24, Top = 68, Width = 620, Height = 22, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 8.8f), BackColor = ModernColors.SidebarBg };
             hdr.Controls.Add(_lblStep);
             hdr.Controls.Add(_lblTitle);
             hdr.Controls.Add(_lblSub);
@@ -96,17 +100,73 @@ namespace ProSystemMonitor
                 _lblTitle.Text = L.T("Hoş Geldiniz — Dil Seçimi", "Welcome — Choose Language");
                 _lblSub.Text = L.T("OnMon arayüz dilini seçin (Ayarlardan her zaman değiştirebilirsiniz).", "Choose your interface language (can be changed anytime in Settings).");
 
-                AddLangCard(24, 24, "🇹🇷 Türkçe", "Tam Türkçe arayüz, şehir bazlı namaz vakti ve hava durumu.", !L.IsEn, delegate { L.Set("tr", _d); RenderStep(); });
-                AddLangCard(348, 24, "🇬🇧 English", "Full English UI, global cities, °C / °F & 12h/24h support.", L.IsEn, delegate { L.Set("en", _d); RenderStep(); });
+                AddLangCard(24, 16, "🇹🇷 Türkçe", "Tam Türkçe arayüz; isterseniz şehir bazlı namaz vakti ve hava durumu.", !L.IsEn, delegate { L.Set("tr", _d); RenderStep(); });
+                AddLangCard(348, 16, "🇬🇧 English", "Full English UI, °C / °F & 12h/24h support, optional weather & prayer times.", L.IsEn, delegate { L.Set("en", _d); RenderStep(); });
 
-                var note = new Label
+                var cLocOpt = new ModernCard { Left = 24, Top = 194, Width = 630, Height = 122 };
+                cLocOpt.Controls.Add(new Label
                 {
-                    Left = 24, Top = 215, Width = 630, Height = 64, ForeColor = ModernColors.Dim,
-                    Text = L.T(
-                        "OnMon v" + Updater.AppVersion + ": Tüm PC markaları, çoklu GPU, dizüstü pil, tam ekran oyun içi mini HUD ve LibreHardwareMonitor sürücü desteği ile gelir.",
-                        "OnMon v" + Updater.AppVersion + ": Includes universal PC brand & multi-GPU support, laptop battery tracking, in-game mini HUD, and LibreHardwareMonitor driver support.")
+                    Left = 16, Top = 10, Width = 596, Height = 20,
+                    Text = L.T("İSTEĞE BAĞLI: EZAN / NAMAZ VAKTİ & KONUM", "OPTIONAL: PRAYER TIMES & LOCATION"),
+                    Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg
+                });
+
+                var ckPrayer = new CheckBox
+                {
+                    Left = 16, Top = 36, Width = 290, Height = 24, Checked = _selPrayer,
+                    Text = L.T("Ezan / Namaz Vakitlerini kullan", "Enable Prayer Times"),
+                    ForeColor = ModernColors.Text, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand
                 };
-                _body.Controls.Add(note);
+                var ckWeather = new CheckBox
+                {
+                    Left = 320, Top = 36, Width = 290, Height = 24, Checked = _selWeather,
+                    Text = L.T("Hava Durumu bilgisini göster", "Enable Weather Info"),
+                    ForeColor = ModernColors.Text, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand
+                };
+
+                var lblCity = new Label
+                {
+                    Left = 16, Top = 74, Width = 56, Height = 22,
+                    Text = L.T("Şehir:", "City:"), ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg
+                };
+                var cbCity = new ComboBox
+                {
+                    Left = 76, Top = 70, Width = 220, DropDownStyle = ComboBoxStyle.DropDown,
+                    BackColor = ModernColors.InputBg, ForeColor = ModernColors.Text
+                };
+                foreach (string c in new[] { "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya", "trabzon", "london,uk", "berlin,germany", "new york,usa" })
+                    cbCity.Items.Add(c);
+                cbCity.Text = _selCity;
+                cbCity.TextChanged += delegate { _selCity = (cbCity.Text ?? "").Trim(); };
+
+                var lblPriv = new Label
+                {
+                    Left = 310, Top = 74, Width = 304, Height = 34,
+                    Text = L.T("Konum yalnızca seçilirse kullanılır.", "Location is only used when enabled."),
+                    ForeColor = ModernColors.Muted, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 8.5f)
+                };
+
+                Action syncLoc = delegate
+                {
+                    bool need = ckPrayer.Checked || ckWeather.Checked;
+                    lblCity.Visible = need;
+                    cbCity.Visible = need;
+                    lblPriv.Left = need ? 310 : 16;
+                    lblPriv.Width = need ? 304 : 596;
+                    lblPriv.Text = need
+                        ? L.T("Yalnızca seçilen şehir için veri çekilir.", "Fetches data only for the chosen city.")
+                        : L.T("Kapalı: Konum / şehir bilgisi hiç kullanılmayacak.", "Off: Location / city info will not be used.");
+                };
+                ckPrayer.CheckedChanged += delegate { _selPrayer = ckPrayer.Checked; syncLoc(); };
+                ckWeather.CheckedChanged += delegate { _selWeather = ckWeather.Checked; syncLoc(); };
+                syncLoc();
+
+                cLocOpt.Controls.Add(ckPrayer);
+                cLocOpt.Controls.Add(ckWeather);
+                cLocOpt.Controls.Add(lblCity);
+                cLocOpt.Controls.Add(cbCity);
+                cLocOpt.Controls.Add(lblPriv);
+                _body.Controls.Add(cLocOpt);
             }
             else if (_step == 1)
             {
@@ -184,16 +244,33 @@ namespace ProSystemMonitor
                         : L.T("Tam donanım sensörü için Yönetici olarak çalıştırmanız ve PawnIO sürücüsünü kurmanız önerilir.",
                               "Running as Administrator and installing the signed PawnIO driver is recommended for full hardware sensors.")
                 });
+                bool pawnOk = Program.IsPawnIoInstalled();
                 var bPawn = new ModernButton
                 {
-                    Left = 16, Top = 92, Width = 250, Height = 34, Variant = ModernButtonVariant.Secondary,
-                    Text = L.T("PawnIO Sürücüsünü Kur (winget)", "Install PawnIO Driver (winget)"),
+                    Left = 16, Top = 92, Width = 280, Height = 34, Variant = ModernButtonVariant.Secondary,
+                    Text = pawnOk ? L.T("✓ PawnIO Sürücüsü Kurulu", "✓ PawnIO Driver Installed") : L.T("PawnIO Sürücüsünü Sessiz Kur", "Install PawnIO Driver Silently"),
+                    Enabled = !pawnOk,
                     AccentColor = Themes.Get(_selTheme).A1
                 };
                 bPawn.Click += delegate
                 {
-                    try { Process.Start(new ProcessStartInfo("cmd.exe", "/c winget install --id namazso.PawnIO -e --accept-source-agreements --accept-package-agreements & echo. & echo Done. & pause") { UseShellExecute = true }); }
-                    catch { }
+                    bPawn.Enabled = false;
+                    bPawn.Text = L.T("Sessiz kuruluyor…", "Installing silently…");
+                    Program.InstallPawnIoSilentAsync(this, delegate (bool ok, string err)
+                    {
+                        if (IsDisposed) return;
+                        if (ok)
+                        {
+                            bPawn.Text = L.T("✓ PawnIO Kurulu (Yeniden Başlatın)", "✓ PawnIO Installed (Restart App)");
+                        }
+                        else
+                        {
+                            bPawn.Enabled = true;
+                            bPawn.Text = L.T("Tekrar Dene (Sessiz Kur)", "Retry Silent Install");
+                            if (!string.IsNullOrEmpty(err))
+                                MessageBox.Show(this, L.T("PawnIO kurulumu tamamlanamadı: ", "PawnIO installation failed: ") + err, "OnMon", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        }
+                    });
                 };
                 cDrv.Controls.Add(bPawn);
                 _body.Controls.Add(cDrv);
@@ -209,8 +286,8 @@ namespace ProSystemMonitor
                 BorderColor = selected ? acc : ModernColors.Border,
                 Cursor = Cursors.Hand
             };
-            var lblT = new Label { Left = 18, Top = 22, Width = 270, Height = 30, Text = title, Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = selected ? acc : ModernColors.Text, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand };
-            var lblD = new Label { Left = 18, Top = 60, Width = 270, Height = 64, Text = desc, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand };
+            var lblT = new Label { Left = 18, Top = 20, Width = 270, Height = 32, Text = title, Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = selected ? acc : ModernColors.Text, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand };
+            var lblD = new Label { Left = 18, Top = 56, Width = 270, Height = 58, Text = desc, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg, Cursor = Cursors.Hand };
             var btn = new ModernButton { Left = 18, Top = 122, Width = 140, Height = 30, Text = selected ? L.T("✓ Seçili", "✓ Selected") : L.T("Seç", "Select"), Checked = selected, AccentColor = acc };
             c.Click += onClick; lblT.Click += onClick; lblD.Click += onClick; btn.Click += onClick;
             c.Controls.Add(lblT); c.Controls.Add(lblD); c.Controls.Add(btn);
@@ -220,13 +297,17 @@ namespace ProSystemMonitor
         private void FinishWizard()
         {
             AppPrefs.Onboarded = true;
+            AppPrefs.ShowPrayer = _selPrayer;
+            AppPrefs.ShowWeather = _selWeather;
             if (_d != null && !_d.IsDisposed)
             {
+                if (!string.IsNullOrEmpty(_selCity)) _d._city = _selCity;
                 Screen[] all = Screen.AllScreens;
                 if (_selScreenIdx >= 0 && _selScreenIdx < all.Length) _d.MoveToScreen(all[_selScreenIdx]);
                 _d.SetTheme(Themes.Get(_selTheme));
                 _d.SetLayout(_selLayout);
                 _d.SaveSettings();
+                Extras.Start(_d._city);
             }
             DialogResult = DialogResult.OK;
             Close();

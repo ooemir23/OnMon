@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OnMon OBS Overlay</title>
+<style>
+  :root { --acc: #00c8ff; --bg: rgba(13, 16, 23, 0.78); --border: rgba(255, 255, 255, 0.14); --tx: #f1f5f9; --dim: #94a3b8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent !important; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; color: var(--tx); }
+  .hud {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 9px 16px; margin: 10px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-left: 4px solid var(--acc); border-radius: 10px;
+    backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .item { display: flex; align-items: baseline; gap: 6px; padding-right: 12px; border-right: 1px solid rgba(255,255,255,0.1); }
+  .item:last-child { border-right: none; padding-right: 0; }
+  .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--dim); text-transform: uppercase; }
+  .val { font-family: Consolas, "Segoe UI", monospace; font-size: 16px; font-weight: 700; color: var(--tx); }
+  .sub { font-size: 12px; color: var(--dim); font-weight: 600; }
+  .acc { color: var(--acc); }
+  .warn { color: #f59e0b; }
+  .crit { color: #ef4444; }
+  .game { font-size: 12px; font-weight: 600; color: var(--acc); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <div class="hud" id="hud">
+    <div class="item" id="fpsWrap"><span class="lbl">FPS</span><span class="val acc" id="fps">--</span><span class="sub" id="low1"></span></div>
+    <div class="item"><span class="lbl">CPU</span><span class="val" id="cpuT">--°C</span><span class="sub" id="cpuL">--%</span></div>
+    <div class="item"><span class="lbl">GPU</span><span class="val" id="gpuT">--°C</span><span class="sub" id="gpuL">--%</span></div>
+    <div class="item"><span class="lbl">RAM</span><span class="val" id="ram">--%</span></div>
+    <div class="item" id="gameWrap" style="display:none"><span class="game" id="game"></span></div>
+  </div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var acc = q.get("accent");
+  if (acc && /^[0-9a-fA-F]{6}$/.test(acc)) document.documentElement.style.setProperty("--acc", "#" + acc);
+  if (q.get("compact") === "1") document.getElementById("hud").style.padding = "6px 12px";
+
+  function tCls(t) { return (t >= 85) ? "val crit" : (t >= 75 ? "val warn" : "val"); }
+  function upd(d) {
+    if (!d) return;
+    var fps = (d.fps && d.fps >= 5) ? Math.round(d.fps) : "--";
+    document.getElementById("fps").textContent = fps;
+    document.getElementById("low1").textContent = (d.fpsLow1 && d.fpsLow1 >= 1 && fps !== "--") ? ("(" + Math.round(d.fpsLow1) + ")") : "";
+    var ct = d.cpuTemp;
+    var cEl = document.getElementById("cpuT");
+    cEl.textContent = (ct > 0) ? Math.round(ct) + "°C" : "--°C";
+    cEl.className = tCls(ct);
+    document.getElementById("cpuL").textContent = (d.cpuLoadPct >= 0) ? Math.round(d.cpuLoadPct) + "%" : "--%";
+    var gt = d.gpuTemp;
+    var gEl = document.getElementById("gpuT");
+    gEl.textContent = (gt > 0) ? Math.round(gt) + "°C" : "--°C";
+    gEl.className = tCls(gt);
+    document.getElementById("gpuL").textContent = (d.gpuLoadPct >= 0) ? Math.round(d.gpuLoadPct) + "%" : "--%";
+    document.getElementById("ram").textContent = (d.memLoadPct >= 0) ? Math.round(d.memLoadPct) + "%" : "--%";
+    var gm = d.activeGame || "";
+    var gw = document.getElementById("gameWrap");
+    if (gm) { gw.style.display = "flex"; document.getElementById("game").textContent = gm; }
+    else { gw.style.display = "none"; }
+  }
+
+  function poll() {
+    fetch("/api/telemetry").then(function(r){ return r.json(); }).then(upd).catch(function(){});
+  }
+
+  if (window.EventSource) {
+    var es = new EventSource("/api/stream");
+    es.onmessage = function(e) { try { upd(JSON.parse(e.data)); } catch(err){} };
+    es.onerror = function() { setTimeout(poll, 1500); };
+  } else {
+    poll();
+    setInterval(poll, 1000);
+  }
+})();
+</script>
+</body>
+</html>

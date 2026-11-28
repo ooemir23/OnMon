@@ -116,7 +116,8 @@ namespace ProSystemMonitor
     {
         public static volatile bool TempFahrenheit;
         public static volatile bool Clock12h;
-        public static volatile bool ShowPrayer = true;
+        public static volatile bool ShowPrayer = false;
+        public static volatile bool ShowWeather = false;
 
         public static volatile bool NightMode;
         public static volatile int NightStartHour = 23;
@@ -128,6 +129,10 @@ namespace ProSystemMonitor
         public static volatile int OverlayOpacity = 82; // 30..100
 
         public static volatile int TrayIconMode = 0;    // 0=Logo, 1=CPU °C, 2=GPU °C
+
+        public static volatile bool LanWebEnabled = false;
+        public static volatile string GameAudioProfile = "";
+        public static volatile string IdleAudioProfile = "";
 
         public static volatile int AlertCpu = 90;
         public static volatile int AlertGpu = 85;
@@ -221,7 +226,8 @@ namespace ProSystemMonitor
                     int n;
                     if (k == "tempf") TempFahrenheit = v == "1";
                     else if (k == "clock12h") Clock12h = v == "1";
-                    else if (k == "showprayer") ShowPrayer = v != "0";
+                    else if (k == "showprayer") ShowPrayer = v == "1";
+            else if (k == "showweather") ShowWeather = v == "1";
                     else if (k == "nightmode") NightMode = v == "1";
                     else if (k == "nightstart" && int.TryParse(v, out n)) NightStartHour = Math.Max(0, Math.Min(23, n));
                     else if (k == "nightend" && int.TryParse(v, out n)) NightEndHour = Math.Max(0, Math.Min(23, n));
@@ -239,6 +245,9 @@ namespace ProSystemMonitor
                     else if (k == "albeep") AlertBeep = v == "1";
                     else if (k == "onboarded") { sawOnb = true; Onboarded = v == "1"; }
                     else if (k == "lowcpu2") Program.PollIntervalMs = (v == "1") ? 2000 : 1000;
+                    else if (k == "lanweb") LanWebEnabled = v == "1";
+                    else if (k == "gameprof") GameAudioProfile = v;
+                    else if (k == "idleprof") IdleAudioProfile = v;
                 }
                 if (!sawOnb) Onboarded = true;
             }
@@ -332,6 +341,11 @@ namespace ProSystemMonitor
         {
             _city = city;
             Stop();
+            if ((!AppPrefs.ShowWeather && !AppPrefs.ShowPrayer) || string.IsNullOrEmpty(city))
+            {
+                WxTemp = "--"; WxDesc = "";
+                return;
+            }
             _timer = new System.Threading.Timer(delegate { Fetch(); }, null, 500, 15 * 60 * 1000);
         }
 
@@ -366,41 +380,50 @@ namespace ProSystemMonitor
 
         private static void Fetch()
         {
-            string rawCity = _city ?? "istanbul";
+            if (!AppPrefs.ShowWeather && !AppPrefs.ShowPrayer) return;
+            string rawCity = (_city ?? "").Trim();
+            if (rawCity.Length == 0) return;
             string cityPart = rawCity, countryPart = "Turkey";
             int cm = rawCity.IndexOf(',');
             if (cm > 0) { cityPart = rawCity.Substring(0, cm).Trim(); countryPart = rawCity.Substring(cm + 1).Trim(); }
-            try
+            if (AppPrefs.ShowWeather)
             {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                using (var wc = new WebClient())
+                try
                 {
-                    wc.Encoding = Encoding.UTF8;
-                    string lang = L.IsEn ? "en" : "tr";
-                    string w = wc.DownloadString("https://wttr.in/" + Uri.EscapeDataString(cityPart) + "?m&format=%t|%C&lang=" + lang).Trim();
-                    string[] p = w.Split(new[] { '|' });
-                    if (p.Length >= 2) { WxTemp = p[0].Replace("+", ""); WxDesc = L.IsEn ? p[1].Trim() : TrWx(p[1].Trim()); }
-                }
-            }
-            catch { }
-            try
-            {
-                using (var wc = new WebClient())
-                {
-                    wc.Encoding = Encoding.UTF8;
-                    string j = wc.DownloadString("https://api.aladhan.com/v1/timingsByCity?city=" + Uri.EscapeDataString(cityPart) + "&country=" + Uri.EscapeDataString(countryPart) + "&method=13");
-                    string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
-                    var res = new string[6];
-                    for (int i = 0; i < 6; i++)
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                    using (var wc = new WebClient())
                     {
-                        Match m = Regex.Match(j, "\"" + keys[i] + "\":\"(\\d\\d:\\d\\d)");
-                        if (!m.Success) return;
-                        res[i] = m.Groups[1].Value;
+                        wc.Encoding = Encoding.UTF8;
+                        string lang = L.IsEn ? "en" : "tr";
+                        string w = wc.DownloadString("https://wttr.in/" + Uri.EscapeDataString(cityPart) + "?m&format=%t|%C&lang=" + lang).Trim();
+                        string[] p = w.Split(new[] { '|' });
+                        if (p.Length >= 2) { WxTemp = p[0].Replace("+", ""); WxDesc = L.IsEn ? p[1].Trim() : TrWx(p[1].Trim()); }
                     }
-                    Prayer = res;
                 }
+                catch { }
             }
-            catch { }
+            else { WxTemp = "--"; WxDesc = ""; }
+            if (AppPrefs.ShowPrayer)
+            {
+                try
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        string j = wc.DownloadString("https://api.aladhan.com/v1/timingsByCity?city=" + Uri.EscapeDataString(cityPart) + "&country=" + Uri.EscapeDataString(countryPart) + "&method=13");
+                        string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
+                        var res = new string[6];
+                        for (int i = 0; i < 6; i++)
+                        {
+                            Match m = Regex.Match(j, "\"" + keys[i] + "\":\"(\\d\\d:\\d\\d)");
+                            if (!m.Success) return;
+                            res[i] = m.Groups[1].Value;
+                        }
+                        Prayer = res;
+                    }
+                }
+                catch { }
+            }
         }
     }
 }

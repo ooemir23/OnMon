@@ -50,6 +50,128 @@ namespace ProSystemMonitor
             f.HandleCreated += delegate { ApplyDwm(f.Handle); };
         }
 
+        public static void ApplyRoundedPopup(ToolStripDropDown c)
+        {
+            if (c == null) return;
+            Action apply = delegate
+            {
+                if (!c.IsHandleCreated) return;
+                try
+                {
+                    int round = 2; // DWMWCP_ROUND
+                    DwmSetWindowAttribute(c.Handle, 33, ref round, 4);
+                    int dark = 1;
+                    DwmSetWindowAttribute(c.Handle, 20, ref dark, 4);
+                }
+                catch { }
+            };
+            if (c.IsHandleCreated) apply();
+            c.HandleCreated += delegate { apply(); };
+        }
+
+        public static MenuColors StyleMenu(ContextMenuStrip m, Color accent)
+        {
+            var colors = new MenuColors { Accent = accent };
+            m.Renderer = new MenuRenderer(colors);
+            m.Font = new Font("Segoe UI", 9.5f);
+            m.BackColor = ModernColors.CardBg;
+            m.ForeColor = ModernColors.Text;
+            m.Padding = new Padding(4, 5, 4, 5);
+            m.ShowImageMargin = false;
+            m.ShowCheckMargin = true;
+            ApplyRoundedPopup(m);
+            return colors;
+        }
+
+        internal sealed class MenuColors : ProfessionalColorTable
+        {
+            public Color Accent = Color.FromArgb(255, 74, 0);
+            public override Color ToolStripDropDownBackground { get { return Color.FromArgb(22, 25, 33); } }
+            public override Color ImageMarginGradientBegin { get { return Color.FromArgb(22, 25, 33); } }
+            public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(22, 25, 33); } }
+            public override Color ImageMarginGradientEnd { get { return Color.FromArgb(22, 25, 33); } }
+            public override Color MenuBorder { get { return Color.FromArgb(52, 58, 74); } }
+            public override Color MenuItemBorder { get { return Color.Transparent; } }
+            public override Color MenuItemSelected { get { return Color.FromArgb(38, 43, 56); } }
+            public override Color MenuItemSelectedGradientBegin { get { return Color.FromArgb(38, 43, 56); } }
+            public override Color MenuItemSelectedGradientEnd { get { return Color.FromArgb(38, 43, 56); } }
+            public override Color MenuItemPressedGradientBegin { get { return Color.FromArgb(46, 52, 68); } }
+            public override Color MenuItemPressedGradientEnd { get { return Color.FromArgb(46, 52, 68); } }
+            public override Color SeparatorDark { get { return Color.FromArgb(42, 47, 60); } }
+            public override Color SeparatorLight { get { return Color.FromArgb(22, 25, 33); } }
+            public override Color CheckBackground { get { return Color.Transparent; } }
+            public override Color CheckSelectedBackground { get { return Color.Transparent; } }
+            public override Color CheckPressedBackground { get { return Color.Transparent; } }
+        }
+
+        internal sealed class MenuRenderer : ToolStripProfessionalRenderer
+        {
+            private readonly MenuColors _c;
+            public MenuRenderer(MenuColors c) : base(c) { _c = c; RoundedEdges = true; }
+
+            protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+            {
+                if (!e.Item.Enabled) return;
+                if (e.Item.Selected || e.Item.Pressed)
+                {
+                    Graphics g = e.Graphics;
+                    var old = g.SmoothingMode;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    var r = new RectangleF(4, 1, Math.Max(8, e.Item.Width - 8), Math.Max(8, e.Item.Height - 2));
+                    using (GraphicsPath gp = RoundRect(r, 6))
+                    using (var sb = new SolidBrush(e.Item.Pressed ? Alpha(_c.Accent, 48) : Color.FromArgb(38, 44, 58)))
+                        g.FillPath(sb, gp);
+                    using (GraphicsPath bar = RoundRect(new RectangleF(5, 6, 3f, Math.Max(4, e.Item.Height - 12)), 1.5f))
+                    using (var ab = new SolidBrush(_c.Accent))
+                        g.FillPath(ab, bar);
+                    g.SmoothingMode = old;
+                }
+            }
+
+            protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+            {
+                int y = e.Item.Height / 2;
+                using (var pn = new Pen(Color.FromArgb(42, 47, 60), 1f))
+                    e.Graphics.DrawLine(pn, 12, y, e.Item.Width - 12, y);
+            }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                string tag = e.Item.Tag as string;
+                if (tag == "hdr") e.TextColor = _c.Accent;
+                else if (tag == "sec") e.TextColor = Color.FromArgb(124, 132, 148);
+                else if (tag == "dim") e.TextColor = Color.FromArgb(136, 144, 160);
+                else if (tag == "danger") e.TextColor = e.Item.Selected ? Color.FromArgb(255, 110, 110) : Color.FromArgb(239, 96, 96);
+                else e.TextColor = e.Item.Enabled ? ModernColors.Text : Color.FromArgb(110, 116, 130);
+                base.OnRenderItemText(e);
+            }
+
+            protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+            {
+                e.ArrowColor = e.Item.Selected ? _c.Accent : Color.FromArgb(160, 168, 184);
+                base.OnRenderArrow(e);
+            }
+
+            protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+            {
+                Rectangle r = e.ImageRectangle;
+                Graphics g = e.Graphics;
+                var old = g.SmoothingMode;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var bg = new SolidBrush(Alpha(_c.Accent, 42)))
+                {
+                    float d = 14;
+                    g.FillEllipse(bg, r.X + (r.Width - d) / 2f, r.Y + (r.Height - d) / 2f, d, d);
+                }
+                using (var br = new SolidBrush(_c.Accent))
+                {
+                    float d = 7;
+                    g.FillEllipse(br, r.X + (r.Width - d) / 2f, r.Y + (r.Height - d) / 2f, d, d);
+                }
+                g.SmoothingMode = old;
+            }
+        }
+
         public static GraphicsPath RoundRect(RectangleF r, float rad)
         {
             var gp = new GraphicsPath();

@@ -342,6 +342,7 @@ namespace ProSystemMonitor
                     "tempf=" + (AppPrefs.TempFahrenheit ? "1" : "0"),
                     "clock12h=" + (AppPrefs.Clock12h ? "1" : "0"),
                     "showprayer=" + (AppPrefs.ShowPrayer ? "1" : "0"),
+                    "showweather=" + (AppPrefs.ShowWeather ? "1" : "0"),
                     "nightmode=" + (AppPrefs.NightMode ? "1" : "0"),
                     "nightstart=" + AppPrefs.NightStartHour,
                     "nightend=" + AppPrefs.NightEndHour,
@@ -357,7 +358,10 @@ namespace ProSystemMonitor
                     "albat=" + AppPrefs.AlertBat,
                     "alping=" + AppPrefs.AlertPing,
                     "albeep=" + (AppPrefs.AlertBeep ? "1" : "0"),
-                    "onboarded=" + (AppPrefs.Onboarded ? "1" : "0")
+                    "onboarded=" + (AppPrefs.Onboarded ? "1" : "0"),
+                    "lanweb=" + (AppPrefs.LanWebEnabled ? "1" : "0"),
+                    "gameprof=" + (AppPrefs.GameAudioProfile ?? ""),
+                    "idleprof=" + (AppPrefs.IdleAudioProfile ?? "")
                 });
             }
             catch { }
@@ -459,12 +463,22 @@ namespace ProSystemMonitor
                 }
                 int min = DateTime.Now.Minute;
                 if (min != _lastSecond) { _lastSecond = min; _dirty = true; }
-                if (!_curHidden && (DateTime.UtcNow - _lastMouse).TotalSeconds > 3 && ContextMenuStrip != null && !ContextMenuStrip.Visible && (_settings == null || _settings.IsDisposed)) { _curHidden = true; Cursor.Hide(); }
+                bool anyAuxOpen = (_settings != null && !_settings.IsDisposed && _settings.Visible)
+                    || (_studioForm != null && !_studioForm.IsDisposed && _studioForm.Visible)
+                    || (_galleryForm != null && !_galleryForm.IsDisposed && _galleryForm.Visible);
+                if (anyAuxOpen || !Visible || _edit || (ContextMenuStrip != null && ContextMenuStrip.Visible))
+                {
+                    if (_curHidden) { _curHidden = false; Cursor.Show(); }
+                }
+                else if (!_curHidden && (DateTime.UtcNow - _lastMouse).TotalSeconds > 3)
+                {
+                    _curHidden = true; Cursor.Hide();
+                }
                 if (_dirty) { _dirty = false; Invalidate(); }
             };
             _timer.Start();
             StartDeskWatch();
-            Extras.Start(_city);
+            if (AppPrefs.ShowWeather || AppPrefs.ShowPrayer) Extras.Start(_city);
         }
 
         private Rectangle _target;
@@ -571,6 +585,15 @@ namespace ProSystemMonitor
             {
                 GameLayout(ev);
             }
+            if (ev != 0)
+            {
+                string targetProf = ev == 1 ? AppPrefs.GameAudioProfile : AppPrefs.IdleAudioProfile;
+                if (!string.IsNullOrEmpty(targetProf))
+                {
+                    AudioProfile match = AudioProfiles.All.FirstOrDefault(p => string.Equals(p.Name, targetProf, StringComparison.OrdinalIgnoreCase));
+                    if (match != null) ApplyProfile(match);
+                }
+            }
             Add("fps", s.Fps);
             Add("frame", s.FrameMs);
             Add("cpuTemp", s.CpuTemp);
@@ -598,63 +621,6 @@ namespace ProSystemMonitor
         }
 
         // ---------------- menü ----------------
-        private sealed class MenuColors : ProfessionalColorTable
-        {
-            public Color Accent = Color.FromArgb(255, 74, 0);
-            public override Color ToolStripDropDownBackground { get { return Color.FromArgb(24, 26, 31); } }
-            public override Color ImageMarginGradientBegin { get { return Color.FromArgb(24, 26, 31); } }
-            public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(24, 26, 31); } }
-            public override Color ImageMarginGradientEnd { get { return Color.FromArgb(24, 26, 31); } }
-            public override Color MenuBorder { get { return Color.FromArgb(58, 62, 72); } }
-            public override Color MenuItemBorder { get { return Color.Transparent; } }
-            public override Color MenuItemSelected { get { return Color.FromArgb(44, 48, 58); } }
-            public override Color MenuItemSelectedGradientBegin { get { return Color.FromArgb(44, 48, 58); } }
-            public override Color MenuItemSelectedGradientEnd { get { return Color.FromArgb(44, 48, 58); } }
-            public override Color MenuItemPressedGradientBegin { get { return Color.FromArgb(52, 56, 68); } }
-            public override Color MenuItemPressedGradientEnd { get { return Color.FromArgb(52, 56, 68); } }
-            public override Color SeparatorDark { get { return Color.FromArgb(52, 56, 66); } }
-            public override Color SeparatorLight { get { return Color.FromArgb(24, 26, 31); } }
-            public override Color CheckBackground { get { return Color.Transparent; } }
-            public override Color CheckSelectedBackground { get { return Color.Transparent; } }
-            public override Color CheckPressedBackground { get { return Color.Transparent; } }
-        }
-
-        private sealed class MenuRenderer : ToolStripProfessionalRenderer
-        {
-            private readonly MenuColors _c;
-            public MenuRenderer(MenuColors c) : base(c) { _c = c; RoundedEdges = false; }
-
-            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
-            {
-                string tag = e.Item.Tag as string;
-                if (tag == "hdr") e.TextColor = _c.Accent;
-                else if (tag == "sec") e.TextColor = Color.FromArgb(120, 126, 140);
-                else if (tag == "dim") e.TextColor = Color.FromArgb(130, 136, 150);
-                else e.TextColor = e.Item.Enabled ? Color.FromArgb(232, 234, 238) : Color.FromArgb(110, 114, 124);
-                base.OnRenderItemText(e);
-            }
-
-            protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
-            {
-                e.ArrowColor = Color.FromArgb(170, 176, 190);
-                base.OnRenderArrow(e);
-            }
-
-            protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
-            {
-                var r = e.ImageRectangle;
-                var g = e.Graphics;
-                var old = g.SmoothingMode;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var br = new SolidBrush(_c.Accent))
-                {
-                    float d = 8;
-                    g.FillEllipse(br, r.X + (r.Width - d) / 2f, r.Y + (r.Height - d) / 2f, d, d);
-                }
-                g.SmoothingMode = old;
-            }
-        }
-
         private ToolStripMenuItem Mi(string text, string key, bool check, EventHandler click)
         {
             var it = new ToolStripMenuItem(text);
@@ -678,12 +644,9 @@ namespace ProSystemMonitor
 
         private void BuildMenu()
         {
-            var colors = new MenuColors();
             var m = new ContextMenuStrip();
-            m.Renderer = new MenuRenderer(colors);
+            var colors = ModernUi.StyleMenu(m, _th != null ? _th.A1 : Color.FromArgb(255, 74, 0));
             m.Font = new Font("Segoe UI", 10f);
-            m.ShowCheckMargin = true;
-            m.ShowImageMargin = false;
             m.Opening += delegate (object so, System.ComponentModel.CancelEventArgs ce) { if (_edit) { ce.Cancel = true; ShowEditMenu(); } else if (_rcEdit) { ce.Cancel = true; ToggleEdit(); } else { colors.Accent = _th.A1; PopulateMenu(m); } };
             ContextMenuStrip = m;
         }
@@ -714,8 +677,15 @@ namespace ProSystemMonitor
             if (IsHandleCreated) BeginInvoke(rebuild); else rebuild();
         }
 
+        internal void EnsureCursorVisible()
+        {
+            _lastMouse = DateTime.UtcNow;
+            if (_curHidden) { _curHidden = false; Cursor.Show(); }
+        }
+
         internal void OpenSettings()
         {
+            EnsureCursorVisible();
             if (_settings != null && !_settings.IsDisposed) { _settings.Show(); _settings.WindowState = FormWindowState.Normal; _settings.Activate(); return; }
             _settings = new SettingsForm(this);
             _settings.Show();
@@ -723,6 +693,8 @@ namespace ProSystemMonitor
 
         internal void OpenStudio()
         {
+            EnsureCursorVisible();
+            if (!LicenseManager.RequirePro(this, L.T("Düzen Stüdyosu", "Layout Studio"))) return;
             if (_studioForm != null && !_studioForm.IsDisposed)
             {
                 _studioForm.ReloadFromDashboard();
@@ -737,6 +709,7 @@ namespace ProSystemMonitor
 
         internal void OpenGallery()
         {
+            EnsureCursorVisible();
             if (_galleryForm != null && !_galleryForm.IsDisposed)
             {
                 _galleryForm.RefreshCards();
@@ -1631,6 +1604,35 @@ namespace ProSystemMonitor
                 bool hasSpace = d.TotalGb > 0;
                 V[i] = (hasSpace ? D1(d.FreeGb) + L.T(" GB boş", " GB free") : (double.IsNaN(d.TempC) ? "--" : Tc(d.TempC))) + hlth;
                 P[i] = hasSpace ? d.UsedPct : (double.IsNaN(d.TempC) ? 0 : Ratio(d.TempC, 100)); Hh[i] = hasSpace ? d.UsedPct > 92 : Hot(d.TempC, AppPrefs.AlertDisk);
+            }
+            StatColumn(c.X, c.Y, c.Width, c.Height, Lb, V, P, Hh);
+        }
+
+        private void PDiskHealth(RectangleF r, Snap s)
+        {
+            RectangleF c = Card(r, L.T("DİSK SAĞLIĞI (S.M.A.R.T.)", "DISK HEALTH (S.M.A.R.T.)"), "TBW / °C", null);
+            var list = new List<DriveTelemetry>();
+            foreach (DriveTelemetry d in s.Drives)
+            {
+                if (!double.IsNaN(d.HealthPct) || !double.IsNaN(d.DataWrittenGb) || !double.IsNaN(d.TempC))
+                    if (!list.Any(x => string.Equals(x.Name, d.Name, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(d);
+            }
+            int n = Math.Min(list.Count, 5);
+            if (n == 0) { Txt(L.T("S.M.A.R.T. verisi yok", "No S.M.A.R.T. data"), F(24, false, true), _th.Dim, c.X, c.Y, c.Width, 40, 0); return; }
+            string[] Lb = new string[n], V = new string[n]; double[] P = new double[n]; bool[] Hh = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                DriveTelemetry d = list[i];
+                Lb[i] = Shorten(d.Name, 22);
+                string hl = !double.IsNaN(d.HealthPct) ? ("♥" + I0(d.HealthPct) + "%") : "--%";
+                string wr = "";
+                if (!double.IsNaN(d.DataWrittenGb) && d.DataWrittenGb > 0)
+                    wr = d.DataWrittenGb >= 1000 ? (" · " + D1(d.DataWrittenGb / 1000.0) + " TB") : (" · " + I0(d.DataWrittenGb) + " GB");
+                string tp = !double.IsNaN(d.TempC) ? (" · " + Tc(d.TempC)) : "";
+                V[i] = hl + wr + tp;
+                P[i] = !double.IsNaN(d.HealthPct) ? Ratio(d.HealthPct, 100) : 1.0;
+                Hh[i] = (!double.IsNaN(d.HealthPct) && d.HealthPct <= 25) || Hot(d.TempC, AppPrefs.AlertDisk);
             }
             StatColumn(c.X, c.Y, c.Width, c.Height, Lb, V, P, Hh);
         }

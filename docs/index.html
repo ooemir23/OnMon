@@ -3,33 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OnMon v60 — Ultra-Light PC Telemetry & Custom Hardware Dashboard</title>
+  <title>OnMon — RTSS'siz Gerçek FPS, %1 Low &amp; Donanım Monitörü (Windows 10/11)</title>
+  <meta name="description" content="Oyun içine DLL enjekte etmeden ETW/PresentMon ile gerçek FPS, %1 Low ve kare süresi ölçen; 2. monitör, telefon QR ekranı ve OBS overlay sunan hafif Windows donanım monitörü. MSI Afterburner, RTSS, AIDA64 SensorPanel ve HWiNFO alternatifi.">
+  <meta name="keywords" content="fps sayacı, rtss alternatifi, msi afterburner alternatifi, aida64 sensorpanel alternatifi, hwinfo alternatifi, capframex, presentmon etw fps, %1 low fps, frame time monitörü, 2. ekran donanım monitörü, obs fps overlay, windows 11 pawnio, onmon">
+  <link rel="canonical" href="https://onmon.ooemir.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://onmon.ooemir.com/">
+  <meta property="og:title" content="OnMon — RTSS'siz Gerçek FPS, %1 Low &amp; Donanım Monitörü">
+  <meta property="og:description" content="Oyunlara DLL enjekte etmeden gerçek FPS, %1 Low ve kare süresi. 2. monitör, Mini HUD, Telefon QR ekranı ve OBS overlay tek native C# uygulamada.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#090b10">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%23101521' stroke='%2300c8ff' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpolyline points='9.5,25.5 15.5,25.5 19,15 23.5,33.5 28,18 31.5,25.5 38.5,25.5' fill='none' stroke='%2382f0ff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "OnMon",
+    "operatingSystem": "Windows 10, Windows 11 (x64)",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "60",
+    "url": "https://onmon.ooemir.com/",
+    "downloadUrl": "https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe",
+    "offers": [
+      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "OnMon Free" },
+      { "@type": "Offer", "price": "4.99", "priceCurrency": "USD", "name": "OnMon PRO (Steam / Microsoft Store)" }
+    ]
+  }
+  </script>
 </head>
 <body>
 
 <header class="nav">
   <div class="container nav-inner">
     <a class="brand" href="#top">
-      <span class="brand-mark">O</span>
+      <svg class="brand-svg" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+        <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="#101521" stroke="#00c8ff" stroke-width="2.8" stroke-linejoin="round"/>
+        <polyline points="9.5,25.5 15.5,25.5 19,15 23.5,33.5 28,18 31.5,25.5 38.5,25.5" fill="none" stroke="#82f0ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
       <span class="brand-name">OnMon</span>
-      <span class="ver-pill">v60</span>
+      <span class="ver-pill mono">v60</span>
     </a>
+
     <nav class="nav-links">
+      <a href="#fps" data-i18n="nav_fps">FPS &amp; Telemetri</a>
       <a href="#features" data-i18n="nav_feat">Özellikler</a>
-      <a href="#compare" data-i18n="nav_cmp">Farkı Ne?</a>
-      <a href="#start" data-i18n="nav_start">Kurulum</a>
+      <a href="#compare" data-i18n="nav_cmp">Karşılaştırma</a>
+      <a href="#pricing" data-i18n="nav_price">Free / Pro</a>
+      <a href="#faq" data-i18n="nav_faq">SSS</a>
       <a href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener">GitHub</a>
     </nav>
+
     <div class="nav-actions">
       <div class="lang-switch" aria-label="Language switch">
         <button class="lang-btn active" data-lang="tr">TR</button>
         <button class="lang-btn" data-lang="en">EN</button>
       </div>
-      <a class="btn btn-primary btn-sm" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="nav_dl">İndir v60</a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="nav_dl">İndir</a>
     </div>
   </div>
 </header>
@@ -37,206 +70,273 @@
 <main id="top">
   <section class="hero">
     <div class="container hero-grid">
-      <div>
-        <div class="eyebrow" data-i18n="hero_badge">⚡ Saf Native C# + GDI+ · Electron Yok · Tamamen Ücretsiz</div>
-        <h1><span class="grad" data-i18n="hero_title">Bilgisayarının Gerçek Nabzı, Tüy Kadar Hafif.</span></h1>
+      <div class="hero-copy">
+        <div class="status-line mono" data-i18n="hero_badge">WINDOWS 10/11 x64 · NATIVE C# / GDI+ · RTSS VE DLL ENJEKSİYONU YOK</div>
+        <h1 data-i18n="hero_title">Oyun içine enjekte olmadan gerçek FPS ve donanım telemetrisi.</h1>
         <p class="hero-sub" data-i18n="hero_sub">
-          İkinci monitörünüz, kasa içi mini ekranınız veya doğrudan oyununuz için ultra düşük CPU kullanımlı profesyonel donanım izleme, gerçek %1 Low FPS sayacı, görsel düzen stüdyosu ve ses/medya kontrol merkezi.
+          DirectX 9–12, Vulkan ve OpenGL oyunlarında Windows ETW (PresentMon yöntemi) ile gerçek FPS, %1 Low ve kare süresi ölçün. Anti-cheat ile çakışmaz; 2. monitörde, oyun içi Mini HUD'da, QR ile telefonda veya OBS yayınında tek hafif uygulamayla çalışır.
         </p>
+
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="cta_dl">⬇ Hemen İndir (v60 .exe)</a>
-          <a class="btn btn-secondary" href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener" data-i18n="cta_gh">GitHub Kaynak Kodu</a>
+          <a class="btn btn-primary" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="cta_dl">İndir — v60 (.exe)</a>
+          <a class="btn btn-secondary" href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener" data-i18n="cta_gh">GitHub Kaynak</a>
+          <span class="store-hint mono" data-i18n="cta_store">Pro: $4.99 Steam &amp; MS Store (Yakında)</span>
         </div>
-        <div class="hero-stats">
-          <div class="stat-chip">
-            <div class="stat-val">~0.1–0.3%</div>
-            <div class="stat-lbl" data-i18n="st_cpu">Boşta CPU</div>
+
+        <div class="hero-metrics">
+          <div class="metric-cell">
+            <div class="metric-val mono">ETW</div>
+            <div class="metric-lbl" data-i18n="m_fps">RTSS'siz FPS &amp; %1 Low</div>
           </div>
-          <div class="stat-chip">
-            <div class="stat-val">14 + 21</div>
-            <div class="stat-lbl" data-i18n="st_thm">Düzen & Tema</div>
+          <div class="metric-cell">
+            <div class="metric-val mono">~0.2%</div>
+            <div class="metric-lbl" data-i18n="m_cpu">Boşta CPU Yükü</div>
           </div>
-          <div class="stat-chip">
-            <div class="stat-val">1% Low</div>
-            <div class="stat-lbl" data-i18n="st_fps">ETW Gerçek FPS</div>
+          <div class="metric-cell">
+            <div class="metric-val mono">HVCI</div>
+            <div class="metric-lbl" data-i18n="m_drv">Sessiz PawnIO Sürücüsü</div>
           </div>
-          <div class="stat-chip">
-            <div class="stat-val">HVCI OK</div>
-            <div class="stat-lbl" data-i18n="st_drv">İmzalı PawnIO</div>
+          <div class="metric-cell">
+            <div class="metric-val mono">DX / VK</div>
+            <div class="metric-lbl" data-i18n="m_api">Anti-Cheat Dostu</div>
           </div>
         </div>
       </div>
 
-      <div class="preview-shell" id="simShell">
-        <div class="preview-toolbar">
-          <div class="swatches" title="Tema değiştir">
-            <button class="swatch active" data-theme="rog" style="background:linear-gradient(135deg,#ff4a00,#ffa21a)"></button>
-            <button class="swatch" data-theme="frost" style="background:linear-gradient(135deg,#00c8ff,#7df9ff)"></button>
-            <button class="swatch" data-theme="cyber" style="background:linear-gradient(135deg,#fcee0a,#00f0ff)"></button>
-            <button class="swatch" data-theme="nzxt" style="background:linear-gradient(135deg,#8b5cf6,#d08bff)"></button>
-            <button class="swatch" data-theme="oled" style="background:linear-gradient(135deg,#111,#38bdf8)"></button>
+      <div class="console-shell" id="simShell">
+        <div class="console-bar">
+          <div class="swatches" title="Tema">
+            <button class="swatch active" data-theme="frost" style="background:#00c8ff" aria-label="Frost"></button>
+            <button class="swatch" data-theme="rog" style="background:#ff4a00" aria-label="ROG"></button>
+            <button class="swatch" data-theme="cyber" style="background:#fcee0a" aria-label="Cyber"></button>
+            <button class="swatch" data-theme="nzxt" style="background:#8b5cf6" aria-label="Violet"></button>
+            <button class="swatch" data-theme="oled" style="background:#38bdf8" aria-label="OLED"></button>
           </div>
           <div class="mode-tabs">
-            <button class="mode-btn active" data-simmode="dash" data-i18n="sim_dash">Pano</button>
+            <button class="mode-btn active" data-simmode="dash" data-i18n="sim_dash">2. Ekran</button>
             <button class="mode-btn" data-simmode="hud" data-i18n="sim_hud">Mini HUD</button>
+            <button class="mode-btn" data-simmode="obs" data-i18n="sim_obs">OBS Overlay</button>
           </div>
         </div>
 
-        <div class="sim-canvas" id="simDash">
-          <div class="sim-card">
-            <div class="sim-head"><span>CPU · RYZEN 7 / CORE ULTRA</span><span class="sim-temp" id="sCpuT">54°C</span></div>
-            <div class="sim-big"><span id="sCpuL">28%</span><span style="font-size:12px;color:var(--dim)" id="sCpuClock">4850 MHz</span></div>
-            <div class="sim-bar"><div class="sim-fill" id="bCpu" style="width:28%"></div></div>
-            <div class="sim-meta"><span id="sCpuW">44.2 W</span><span data-i18n="sim_fan">Fan 1120 RPM</span></div>
+        <div class="console-dash" id="simDash">
+          <div class="fps-hero-card">
+            <div class="fps-top">
+              <div>
+                <div class="card-kicker mono" data-i18n="sim_fps_h">ETW REALTIME FPS · OYUN OTURUMU</div>
+                <div class="fps-readout">
+                  <span class="fps-num mono" id="sFps">165</span>
+                  <span class="fps-unit mono">FPS</span>
+                </div>
+              </div>
+              <div class="fps-substats mono">
+                <div><span class="dim" data-i18n="sim_low1">%1 Low</span> <strong id="sLow1">138</strong></div>
+                <div><span class="dim" data-i18n="sim_ft">Kare Süresi</span> <strong id="sFrame">6.1 ms</strong></div>
+              </div>
+            </div>
+            <canvas id="fpsChart" width="460" height="72" aria-label="FPS ve Frame Time grafiği"></canvas>
           </div>
 
-          <div class="sim-card">
-            <div class="sim-head"><span>GPU · RTX / RADEON / ARC</span><span class="sim-temp" id="sGpuT">61°C</span></div>
-            <div class="sim-big"><span id="sGpuL">74%</span><span style="font-size:12px;color:var(--dim)" id="sVram">6.4 / 12 GB</span></div>
-            <div class="sim-bar"><div class="sim-fill" id="bGpu" style="width:74%"></div></div>
-            <div class="sim-meta"><span id="sGpuW">188.5 W</span><span id="sGpuClk">2610 MHz</span></div>
-          </div>
+          <div class="mini-grid">
+            <div class="mini-card">
+              <div class="mini-head"><span>CPU</span><span class="mono acc" id="sCpuT">54°C</span></div>
+              <div class="mini-val mono"><span id="sCpuL">31%</span> <span class="dim" id="sCpuClock">4850 MHz</span></div>
+              <div class="mini-bar"><div class="mini-fill" id="bCpu" style="width:31%"></div></div>
+              <div class="mini-foot mono"><span id="sCpuW">48 W</span><span>1140 RPM</span></div>
+            </div>
 
-          <div class="sim-card">
-            <div class="sim-head"><span data-i18n="sim_fps_h">OYUN · REALTIME FPS</span><span class="sim-temp" id="sLow1">1% Low 118</span></div>
-            <div class="sim-big"><span id="sFps">144 FPS</span><span style="font-size:12px;color:var(--dim)" id="sFrame">6.9 ms</span></div>
-            <div class="sim-bar"><div class="sim-fill" id="bFps" style="width:68%"></div></div>
-            <div class="sim-meta"><span>Ping 14 ms</span><span id="sRam">RAM 46%</span></div>
-          </div>
+            <div class="mini-card">
+              <div class="mini-head"><span>GPU</span><span class="mono acc" id="sGpuT">63°C</span></div>
+              <div class="mini-val mono"><span id="sGpuL">82%</span> <span class="dim" id="sVram">6.8 / 12 GB</span></div>
+              <div class="mini-bar"><div class="mini-fill" id="bGpu" style="width:82%"></div></div>
+              <div class="mini-foot mono"><span id="sGpuW">204 W</span><span id="sGpuClk">2640 MHz</span></div>
+            </div>
 
-          <div class="sim-card">
-            <div class="sim-head"><span data-i18n="sim_med_h">MEDYA & AĞ</span><span>Wi-Fi 94%</span></div>
-            <div class="sim-big" style="font-size:15px;font-family:inherit;font-weight:800;margin:8px 0">Midnight City · M83</div>
-            <div class="sim-meta"><span style="color:var(--sim-a2)">⏮ ⏯ ⏭ Spotify</span><span>▼ 42.8 MB/s</span></div>
+            <div class="mini-card">
+              <div class="mini-head"><span>RAM &amp; S.M.A.R.T.</span><span class="mono" id="sDiskH">♥98%</span></div>
+              <div class="mini-val mono"><span id="sRam">46%</span> <span class="dim">14.7 / 32 GB</span></div>
+              <div class="mini-bar"><div class="mini-fill" id="bRam" style="width:46%"></div></div>
+              <div class="mini-foot mono"><span>NVMe 37°C</span><span>42 TBW</span></div>
+            </div>
+
+            <div class="mini-card">
+              <div class="mini-head"><span data-i18n="sim_per_h">ÇEVRE &amp; SES</span><span class="mono">2.4 GHz</span></div>
+              <div class="mini-val mono" style="font-size:13px">Headset <span class="acc" id="sBat">84%</span></div>
+              <div class="mini-bar"><div class="mini-fill" style="width:84%"></div></div>
+              <div class="mini-foot mono"><span data-i18n="sim_prof">Profil: Oyun</span><span>Ping 14 ms</span></div>
+            </div>
           </div>
         </div>
 
-        <div class="sim-hud-wrap hidden" id="simHud">
-          <div class="sim-hud-pill">
-            <span class="hud-fps" id="hFps">144 FPS (118)</span>
-            <span>|</span>
-            <span id="hCpu">CPU 54°C 28%</span>
-            <span>|</span>
-            <span id="hGpu">GPU 61°C 74%</span>
-            <span>|</span>
+        <div class="console-hud hidden" id="simHud">
+          <div class="hud-pill mono">
+            <span class="acc" id="hFps">165 FPS (138)</span>
+            <span class="sep">|</span>
+            <span id="hCpu">CPU 54°C 31%</span>
+            <span class="sep">|</span>
+            <span id="hGpu">GPU 63°C 82%</span>
+            <span class="sep">|</span>
             <span id="hRam">RAM 46%</span>
           </div>
-          <div class="sim-hud-note" data-i18n="sim_hud_note">
-            ✨ Tek monitör veya tam ekran oyunlar için WS_EX_TRANSPARENT katmanıyla fare tıklamalarını oyuna geçirir; köşesi ve opaklığı özelleştirilebilir.
+          <p class="mode-note" data-i18n="sim_hud_note">
+            WS_EX_TRANSPARENT katmanı sayesinde fare tıklamalarını oyuna geçirir. Tek monitörde bile tam ekran üstünde görünür; köşe ve opaklık ayarlanabilir.
+          </p>
+        </div>
+
+        <div class="console-obs hidden" id="simObs">
+          <div class="obs-checker">
+            <div class="obs-pill mono">
+              <div class="obs-item"><span class="dim">FPS</span><strong class="acc" id="oFps">165</strong><span class="dim" id="oLow">(138)</span></div>
+              <div class="obs-item"><span class="dim">CPU</span><strong id="oCpuT">54°C</strong><span class="dim" id="oCpuL">31%</span></div>
+              <div class="obs-item"><span class="dim">GPU</span><strong id="oGpuT">63°C</strong><span class="dim" id="oGpuL">82%</span></div>
+              <div class="obs-item"><span class="dim">RAM</span><strong id="oRam">46%</strong></div>
+              <div class="obs-item"><strong class="acc">Counter-Strike 2</strong></div>
+            </div>
           </div>
+          <p class="mode-note mono">http://127.0.0.1:17500/overlay</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="features">
+  <section id="fps" class="section">
     <div class="container">
       <div class="sec-head">
-        <h2 data-i18n="feat_t">Her Şey Tek Hafif Uygulamada</h2>
-        <p data-i18n="feat_s">Ağır tarayıcı motorları veya ücretli lisanslar olmadan, donanım sensörlerinden düzen tasarımına kadar ihtiyacınız olan her şey.</p>
+        <div class="sec-kicker mono" data-i18n="fps_kicker">FPS ÖLÇÜM MOTORU</div>
+        <h2 data-i18n="fps_t">Neden RTSS Yerine ETW Tabanlı FPS?</h2>
+        <p data-i18n="fps_s">Geleneksel OSD araçları oyun süreçlerine DLL enjekte eder. OnMon, Windows çekirdeğindeki DXGI/D3D olaylarını dışarıdan okur.</p>
       </div>
-      <div class="feat-grid">
-        <div class="feat-card">
-          <div class="feat-ico">🖥️</div>
-          <h3 data-i18n="f1_t">Evrensel Donanım Desteği</h3>
-          <p data-i18n="f1_d">ASUS, MSI, Gigabyte, Lenovo, HP, Dell, Monster, Casper... Tüm PC ve dizüstü markaları, NVIDIA/AMD/Intel Arc GPU'lar ve Intel hibrit P/E çekirdekleri ile tam uyumlu.</p>
+
+      <div class="three-grid">
+        <article class="spec-card">
+          <div class="spec-num mono">01</div>
+          <h3 data-i18n="fp1_t">Sıfır Enjeksiyon, Anti-Cheat Uyumlu</h3>
+          <p data-i18n="fp1_d">Vanguard, FACEIT, Easy Anti-Cheat veya BattlEye kullanan oyunların belleğine dokunmaz. DX9, DX10, DX11, DX12, Vulkan ve OpenGL karelerini doğrudan Windows ETW üzerinden ölçer.</p>
+          <div class="spec-tag mono">PresentMon ETW · Kernel Trace</div>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-num mono">02</div>
+          <h3 data-i18n="fp2_t">Gerçek %1 Low ve Kare Süresi (ms)</h3>
+          <p data-i18n="fp2_d">Ortalama FPS akıcılığı gizleyebilir. OnMon her karenin milisaniye süresini izleyerek takılmaları (%1 Low ve Min FPS) yakalar ve 1 dakikadan uzun oyunları otomatik CSV geçmişine kaydeder.</p>
+          <div class="spec-tag mono">Avg FPS · 1% Low · Frametime ms</div>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-num mono">03</div>
+          <h3 data-i18n="fp3_t">Oyun Başlayınca Otomatik Geçiş</h3>
+          <p data-i18n="fp3_d">Tam ekran oyun algılandığında 2. monitör otomatik Oyun HUD düzenine geçer ve isterseniz kulaklık ses profilini etkinleştirir; oyundan çıkınca eski düzen ve hoparlöre döner.</p>
+          <div class="spec-tag mono">Auto HUD + Auto Audio Profile</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section section-alt">
+    <div class="container">
+      <div class="sec-head">
+        <div class="sec-kicker mono" data-i18n="feat_kicker">DONANIM VE KONTROL</div>
+        <h2 data-i18n="feat_t">Sadece Sayılar Değil, Tam Kontrol Merkezi</h2>
+        <p data-i18n="feat_s">Ağır tarayıcı tabanlı paneller (Electron/Chromium) olmadan, tek native pencerede ihtiyacınız olan tüm donanım araçları.</p>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card">
+          <h3 data-i18n="f1_t">2. Monitör, Kasa Ekranı &amp; Win+D Masaüstü Modu</h3>
+          <p data-i18n="f1_d">1920×1080 yan monitörden 800×480 / 1024×600 kasa içi mini ekranlara kadar her çözünürlüğe ölçeklenir. Masaüstü modu açıkken Win+D ile küçülmez, Alt+Tab'da kalabalık yapmaz.</p>
         </div>
-        <div class="feat-card">
-          <div class="feat-ico">🛡️</div>
-          <h3 data-i18n="f2_t">Windows 11 Bellek Bütünlüğü Uyumlu</h3>
-          <p data-i18n="f2_d">Eski güvensiz WinRing0 sürücülerine bağımlı kalmaz. LibreHardwareMonitor 0.9.6 + imzalı PawnIO ve NVML ile HVCI açıkken bile CPU watt ve anakart sensörlerini okur.</p>
+        <div class="bento-card">
+          <h3 data-i18n="f2_t">Telefon / Tablet 2. Ekran (LAN + QR)</h3>
+          <p data-i18n="f2_d">Ayarlardan yerel ağ paylaşımını açtığınızda çevrimdışı QR kod üretilir. Eski bir telefonu veya tableti okutarak kablosuz sensör ekranına çevirebilirsiniz.</p>
         </div>
-        <div class="feat-card">
-          <div class="feat-ico">🎮</div>
-          <h3 data-i18n="f3_t">Gerçek %1 Low FPS & Mini HUD</h3>
-          <p data-i18n="f3_d">PresentMon / ETW tabanlı FPS ve gerçek %1 Low takibi + otomatik oyun oturumu CSV kaydı. Tek monitörlü sistemlerde tıklamayı geçiren Mini Overlay HUD desteği.</p>
+        <div class="bento-card">
+          <h3 data-i18n="f3_t">Windows 11 Bellek Bütünlüğü (HVCI) Uyumlu</h3>
+          <p data-i18n="f3_d">Eski WinRing0 sürücüleri Windows 11'de engellenir. OnMon imzalı PawnIO sürücüsünü arka planda sessizce kurarak HVCI açıkken bile CPU watt ve anakart fanlarını okur.</p>
         </div>
-        <div class="feat-card">
-          <div class="feat-ico">🎨</div>
-          <h3 data-i18n="f4_t">3 Panelli Düzen Stüdyosu</h3>
-          <p data-i18n="f4_d">Sürükle-bırak taşıma, mıknatıslı hizalama, Ctrl+Z geri alma, özel arka plan resmi/kasa ekranı çözünürlüğü (800×480, 1920×1080 vb.) ve widget başına tam renk/stil ayarı.</p>
+        <div class="bento-card">
+          <h3 data-i18n="f4_t">Çoklu Marka Kablosuz Pil &amp; Ses Mikseri</h3>
+          <p data-i18n="f4_d">ASUS ROG, Razer, Corsair, Logitech, SteelSeries ve Bluetooth cihazların pil yüzdesini otomatik algılar. Panodan tek tıkla ses çıkışı değiştirir, mikrofonu susturur ve medyayı kontrol eder.</p>
         </div>
-        <div class="feat-card">
-          <div class="feat-ico">🌐</div>
-          <h3 data-i18n="f5_t">Topluluk Galerisi & .onmon Paylaşımı</h3>
-          <p data-i18n="f5_d">Tasarımlarınızı tüm görselleri ve önizlemesiyle tek bir .onmon dosyasına aktarın, paylaşın veya GitHub tabanlı Topluluk Galerisi'nden tek tıkla indirin.</p>
+        <div class="bento-card">
+          <h3 data-i18n="f5_t">S.M.A.R.T. Disk Sağlığı &amp; TBW</h3>
+          <p data-i18n="f5_d">NVMe ve SATA disklerin kalan ömür yüzdesini (%), toplam yazılan veri miktarını (TBW) ve sıcaklık değerlerini özel Disk Sağlığı widget'ında gösterir.</p>
         </div>
-        <div class="feat-card">
-          <div class="feat-ico">🎧</div>
-          <h3 data-i18n="f6_t">Ses Mikseri & Medya Kontrolü</h3>
-          <p data-i18n="f6_d">Alt şeritten veya widget üzerinden tek tıkla hoparlör/kulaklık değiştirin, ses & mikrofon seviyesini kontrol edin ve Spotify/YouTube/VLC parçalarını panodan yönetin.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-ico">🌙</div>
-          <h3 data-i18n="f7_t">Otomatik Gece Modu & Birimler</h3>
-          <p data-i18n="f7_d">Belirlediğiniz saatlerde parlaklığı otomatik kısan Gece Modu, °C/°F sıcaklık birimi, 12s/24s saat, hava durumu ve isteğe bağlı namaz vakti göstergesi.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-ico">🌡️</div>
-          <h3 data-i18n="f8_t">Canlı Tepsi Simgesi & Özel Uyarılar</h3>
-          <p data-i18n="f8_d">Bildirim tepsisinde canlı CPU/GPU °C rozeti ve anlık sensör özeti. Özelleştirilebilir CPU, GPU, Disk, RAM, Pil ve Ping uyarı eşikleri + sesli ikaz.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-ico">💾</div>
-          <h3 data-i18n="f9_t">SMART Sağlık, Wi-Fi, Peak & Yedekleme</h3>
-          <p data-i18n="f9_d">SSD SMART sağlık %, native Wi-Fi SSID/sinyal, kalan pil süresi/Watt, oturum Min/Maks (Peak) takibi ve tek tıkla .onmonbak yedekleme/geri yükleme.</p>
+        <div class="bento-card">
+          <h3 data-i18n="f6_t">Önce Gizlilik, Sıfır Konum Zorunluluğu</h3>
+          <p data-i18n="f6_d">Wi-Fi taramasında Windows konum bildirimini tetiklemez. Şehir bazlı hava durumu ve namaz vakitleri varsayılan olarak kapalıdır; yalnızca siz isterseniz sorulur.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="compare">
+  <section id="compare" class="section">
     <div class="container">
       <div class="sec-head">
-        <h2 data-i18n="cmp_t">Diğer Uygulamalardan Farkı Ne?</h2>
-        <p data-i18n="cmp_s">Neden birden fazla araç kurmak yerine tek başına OnMon tercih edilir?</p>
+        <div class="sec-kicker mono" data-i18n="cmp_kicker">ALTERNATİF KARŞILAŞTIRMASI</div>
+        <h2 data-i18n="cmp_t">Popüler Araçlarla Karşılaştırma</h2>
+        <p data-i18n="cmp_s">MSI Afterburner, RTSS, AIDA64 SensorPanel, HWiNFO, CapFrameX ve NZXT CAM kullananların en sık sorduğu farklar.</p>
       </div>
+
       <div class="table-wrap">
-        <table>
+        <table class="cmp-table">
           <thead>
             <tr>
               <th data-i18n="c_col">Özellik</th>
-              <th class="hl">OnMon v60</th>
-              <th>AIDA64 SensorPanel</th>
+              <th class="hl-col">OnMon</th>
               <th>Afterburner + RTSS</th>
-              <th>Rainmeter</th>
+              <th>AIDA64 SensorPanel</th>
+              <th>HWiNFO + Rainmeter</th>
+              <th>NZXT CAM / CapFrameX</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td data-i18n="c_r1">Fiyat & Açık Kaynak OTA</td>
-              <td class="hl"><span class="ok">✔</span> <span data-i18n="c_free">Tamamen Ücretsiz + OTA</span></td>
-              <td class="no" data-i18n="c_paid">Ücretli Lisans</td>
-              <td data-i18n="c_closed">Ücretsiz (Kapalı)</td>
-              <td data-i18n="c_ok_skin">Ücretsiz (Eklenti Gerekir)</td>
+              <td data-i18n="c_r1">FPS Ölçümü (DLL Enjeksiyonu)</td>
+              <td class="hl-col good" data-i18n="c_etw">ETW (Enjeksiyonsuz)</td>
+              <td data-i18n="c_hook">RTSS DLL Hook</td>
+              <td data-i18n="c_rtss_req">RTSS Gerekir</td>
+              <td data-i18n="c_rtss_req2">RTSS Gerekir</td>
+              <td data-i18n="c_mix">ETW / Hook</td>
             </tr>
             <tr>
-              <td data-i18n="c_r2">Win 11 Bellek Bütünlüğü (PawnIO)</td>
-              <td class="hl"><span class="ok">✔</span> <span data-i18n="c_yes">Yerleşik + 1 Tık Kurulum</span></td>
-              <td class="no" data-i18n="c_part">Sürücü bağımlı</td>
-              <td class="no" data-i18n="c_part">Kısmi (RTSS gerekir)</td>
-              <td class="no" data-i18n="c_ext">Harici HWiNFO/LHM gerekir</td>
+              <td data-i18n="c_r2">%1 Low + Kare Süresi + CSV Kaydı</td>
+              <td class="hl-col good" data-i18n="c_builtin">Dahili Otomatik</td>
+              <td data-i18n="c_manual">Ek Kurulum / Kısayol</td>
+              <td data-i18n="c_no">Yok</td>
+              <td data-i18n="c_no2">Eklenti Gerekir</td>
+              <td data-i18n="c_cap_only">Sadece CapFrameX</td>
             </tr>
             <tr>
-              <td data-i18n="c_r3">İkinci Monitör + Oyun İçi Mini HUD</td>
-              <td class="hl"><span class="ok">✔</span> <span data-i18n="c_both">İkisi de Tek Uygulamada</span></td>
-              <td data-i18n="c_panel_only">Yalnız SensorPanel</td>
-              <td data-i18n="c_osd_only">Yalnız OSD</td>
-              <td class="no" data-i18n="c_desk_only">Yalnız Masaüstü</td>
+              <td data-i18n="c_r3">2. Ekran + Mini HUD + Telefon QR + OBS</td>
+              <td class="hl-col good" data-i18n="c_all4">4'ü Tek Uygulamada</td>
+              <td data-i18n="c_osd">Yalnız OSD</td>
+              <td data-i18n="c_sp">Yalnız Panel</td>
+              <td data-i18n="c_rm">Masaüstü Skin</td>
+              <td data-i18n="c_cam">Yalnız Masaüstü</td>
             </tr>
             <tr>
-              <td data-i18n="c_r4">Sürükle-Bırak Düzen Stüdyosu & Galeri</td>
-              <td class="hl"><span class="ok">✔</span> <span data-i18n="c_studio">3 Panelli Stüdyo + Topluluk</span></td>
-              <td class="no" data-i18n="c_old_ed">Eski piksel editörü</td>
-              <td class="no">✖</td>
-              <td class="no" data-i18n="c_ini">.ini Dosya Düzenleme</td>
+              <td data-i18n="c_r4">Win 11 Bellek Bütünlüğü (HVCI)</td>
+              <td class="hl-col good" data-i18n="c_pawn">Sessiz PawnIO</td>
+              <td data-i18n="c_part">Kısmi</td>
+              <td data-i18n="c_ok">Uyumlu</td>
+              <td data-i18n="c_ok2">Uyumlu</td>
+              <td data-i18n="c_ok3">Uyumlu</td>
             </tr>
             <tr>
-              <td data-i18n="c_r5">Ses Cihazı, Mikrofon, Medya & Win+D</td>
-              <td class="hl"><span class="ok">✔</span> <span data-i18n="c_yes2">Tam Entegre</span></td>
-              <td class="no">✖</td>
-              <td class="no">✖</td>
-              <td class="no" data-i18n="c_plugin">Eklenti Gerekir</td>
+              <td data-i18n="c_r5">Ses Profili, Pil &amp; RAM Tüketimi</td>
+              <td class="hl-col good" data-i18n="c_light">~20 MB · Dahili</td>
+              <td data-i18n="c_none">Yok · Hafif</td>
+              <td data-i18n="c_none2">Yok · Hafif</td>
+              <td data-i18n="c_plug">Eklenti Gerekir</td>
+              <td data-i18n="c_heavy">~250+ MB (Electron)</td>
+            </tr>
+            <tr>
+              <td data-i18n="c_r6">Fiyat Modeli</td>
+              <td class="hl-col good" data-i18n="c_price">Free / $4.99 Pro</td>
+              <td data-i18n="c_free_c">Ücretsiz (Kapalı)</td>
+              <td data-i18n="c_aida_p">$59.95 / Yıllık</td>
+              <td data-i18n="c_free_l">Ücretsiz / Pro</td>
+              <td data-i18n="c_free_cam">Ücretsiz (Hesaplı)</td>
             </tr>
           </tbody>
         </table>
@@ -244,49 +344,104 @@
     </div>
   </section>
 
-  <section id="start">
+  <section id="pricing" class="section section-alt">
     <div class="container">
       <div class="sec-head">
-        <h2 data-i18n="st_t">3 Adımda Hazır</h2>
-        <p data-i18n="st_s">Kurulum sihirbazı birkaç saniyede dilinizi, temanızı, düzeninizi ve monitörünüzü ayarlar.</p>
+        <div class="sec-kicker mono" data-i18n="pr_kicker">ŞEFFAF FİYATLANDIRMA</div>
+        <h2 data-i18n="pr_t">Temel İzleme Ücretsiz, Pro Tek Seferlik $4.99</h2>
+        <p data-i18n="pr_s">Abonelik yok. Sensörleri kısıtlamıyoruz; ileri özelleştirme, çoklu cihaz ve otomasyon araçları tek seferlik Pro paketinde.</p>
       </div>
-      <div class="steps">
-        <div class="step-card">
-          <div class="step-num">1</div>
-          <h3 data-i18n="s1_t">İndirin ve Çalıştırın</h3>
-          <p data-i18n="s1_d">ProSystemMonitor.exe dosyasını başlatın. İlk açılışta 3 adımlı İlk Kurulum Sihirbazı dilinizi (TR/EN), şablonunuzu ve ekranınızı sorar.</p>
+
+      <div class="price-grid">
+        <div class="price-card">
+          <div class="price-top">
+            <div>
+              <div class="price-name">OnMon Free</div>
+              <div class="price-sub" data-i18n="pf_sub">GitHub Açık Kaynak Sürümü</div>
+            </div>
+            <div class="price-tag mono">$0</div>
+          </div>
+          <ul class="price-list">
+            <li data-i18n="pf_1">Tüm CPU, GPU, RAM, Fan, Ağ ve S.M.A.R.T. Disk sensörleri</li>
+            <li data-i18n="pf_2">ETW / PresentMon gerçek FPS, %1 Low ve kare süresi</li>
+            <li data-i18n="pf_3">Tek monitör Mini Overlay HUD &amp; 2. monitör masaüstü modu</li>
+            <li data-i18n="pf_4">4 temel düzen (Klasik, Bento, Zen, Oyun HUD) + 4 tema</li>
+            <li data-i18n="pf_5">Çoklu marka kablosuz kulaklık/fare pil göstergesi</li>
+            <li data-i18n="pf_6">Ses cihazı geçişi, kapatma zamanlayıcısı &amp; ısı uyarıları</li>
+          </ul>
+          <a class="btn btn-secondary btn-full" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="pf_btn">GitHub'dan Ücretsiz İndir</a>
         </div>
-        <div class="step-card">
-          <div class="step-num">2</div>
-          <h3 data-i18n="s2_t">PawnIO Sürücüsünü Doğrulayın</h3>
-          <p data-i18n="s2_d">Sihirbazdan veya Ayarlar > Tanılama bölümünden tek tıkla imzalı PawnIO sürücüsünü kurarak tüm CPU watt ve anakart fan sensörlerini açın.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-num">3</div>
-          <h3 data-i18n="s3_t">Özelleştirin ve Paylaşın</h3>
-          <p data-i18n="s3_d">Düzen Galerisi'nden topluluk şablonları indirin veya Düzen Stüdyosu'nda kendi ekranınızı tasarlayıp .onmon olarak paylaşın.</p>
+
+        <div class="price-card price-pro">
+          <div class="price-top">
+            <div>
+              <div class="price-name">OnMon PRO <span class="pro-pill mono">ONE-TIME</span></div>
+              <div class="price-sub" data-i18n="pp_sub">Steam &amp; Microsoft Store tam sürüm (veya lisans anahtarı)</div>
+            </div>
+            <div class="price-tag mono">$4.99</div>
+          </div>
+          <ul class="price-list">
+            <li data-i18n="pp_1">3 Panelli Görsel Düzen Stüdyosu &amp; sınırsız .onmon şablonu</li>
+            <li data-i18n="pp_2">14+ hazır düzen, 21+ tema &amp; Topluluk Galerisi indirmeleri</li>
+            <li data-i18n="pp_3">Telefon / Tablet 2. Ekran (Yerel Ağ + QR Kod)</li>
+            <li data-i18n="pp_4">OBS Yayıncı Overlay (/overlay şeffaf Browser Source)</li>
+            <li data-i18n="pp_5">Oyun açılınca otomatik Ses Profili, Gece Modu &amp; Canlı Tepsi °C</li>
+            <li data-i18n="pp_6">CSV oyun oturumu dışa aktarma &amp; .onmonbak tam yedekleme</li>
+          </ul>
+          <div class="pro-actions">
+            <span class="store-pill mono" data-i18n="pp_soon">Steam &amp; Microsoft Store — $4.99 (Yakında)</span>
+            <a class="btn btn-primary btn-full" href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener" data-i18n="pp_btn">Gelişmeleri GitHub'dan Takip Et</a>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section>
+  <section id="faq" class="section">
     <div class="container">
-      <div class="banner">
-        <div>
-          <h2 data-i18n="ban_t">Tamamen Ücretsiz, Açık Kaynak ve OTA Güncel</h2>
-          <p data-i18n="ban_d">OnMon yeni özellikleri ve topluluk düzenlerini doğrudan GitHub üzerinden alır. İstediğiniz zaman Ayarlar > Güncelleme sayfasından tek tıkla güncelleyin.</p>
-        </div>
-        <a class="btn btn-primary" href="https://github.com/ooemir23/OnMon/raw/main/ProSystemMonitor.exe" data-i18n="cta_dl">⬇ Hemen İndir (v60 .exe)</a>
+      <div class="sec-head">
+        <div class="sec-kicker mono" data-i18n="faq_kicker">SIK SORULAN SORULAR</div>
+        <h2 data-i18n="faq_t">Aramalarda En Çok Merak Edilenler</h2>
+      </div>
+
+      <div class="faq-list">
+        <details open>
+          <summary data-i18n="q1_t">RivaTuner (RTSS) veya MSI Afterburner olmadan FPS nasıl ölçülüyor?</summary>
+          <p data-i18n="q1_d">OnMon, Microsoft'un resmi PresentMon yaklaşımını kullanarak Windows çekirdeğindeki ETW (Event Tracing for Windows) DXGI/D3D sunum olaylarını dinler. Bu sayede oyunlara DLL enjekte etmeden hem anlık FPS hem de %1 Low ve kare süresi değerlerini okur.</p>
+        </details>
+        <details>
+          <summary data-i18n="q2_t">Online oyunlarda (Valorant, CS2, Faceit vb.) Anti-Cheat sorunu çıkarır mı?</summary>
+          <p data-i18n="q2_d">Hayır. Enjeksiyon yapan overlay araçlarının aksine OnMon oyun sürecinin belleğine girmez veya D3D fonksiyonlarını kancalamaz. Mini HUD ise standart WS_EX_TRANSPARENT katmanlı Windows penceresidir.</p>
+        </details>
+        <details>
+          <summary data-i18n="q3_t">AIDA64 SensorPanel veya HWiNFO yerine kullanabilir miyim?</summary>
+          <p data-i18n="q3_d">Evet. Harici bir sensör servisi gerektirmez; LibreHardwareMonitor + NVML + imzalı PawnIO sürücüsü dahili gelir. 2. monitörünüzü, kasa içi 5"/7" ekranınızı veya eski telefonunuzu (QR ile) doğrudan sensör paneline çevirebilirsiniz.</p>
+        </details>
+        <details>
+          <summary data-i18n="q4_t">Windows 11 Bellek Bütünlüğü (Core Isolation / HVCI) açıkken çalışır mı?</summary>
+          <p data-i18n="q4_d">Evet. Eski WinRing0 sürücüleri HVCI tarafından engellenirken, OnMon kurulum sırasında veya Tanılama sekmesinden imzalı PawnIO sürücüsünü arka planda sessizce kurarak tam uyumlu çalışır.</p>
+        </details>
+        <details>
+          <summary data-i18n="q5_t">Konum bilgisi veya arka plan telemetrisi topluyor mu?</summary>
+          <p data-i18n="q5_d">Hayır. Hiçbir kullanım verisi veya telemetri dışarıya gönderilmez. Wi-Fi kartını okurken Windows konum bildirimini tetiklemez; şehir bazlı hava durumu ve namaz vakitleri ise varsayılan olarak kapalıdır ve yalnızca kullanıcı isterse açılır.</p>
+        </details>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="footer">
   <div class="container foot-inner">
-    <div>OnMon v60 · Windows x64 Telemetry & Dashboard · Apache/MIT Open Project</div>
-    <div><a href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener">github.com/ooemir23/OnMon</a></div>
+    <div class="foot-left">
+      <strong class="mono">OnMon v60</strong>
+      <span class="dim" data-i18n="foot_desc">Native C# / GDI+ Windows Donanım ve FPS Monitörü</span>
+    </div>
+    <div class="foot-links">
+      <a href="https://onmon.ooemir.com/">onmon.ooemir.com</a>
+      <a href="https://github.com/ooemir23/OnMon" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/ooemir23/OnMon/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="#pricing" data-i18n="foot_pro">Pro ($4.99)</a>
+    </div>
   </div>
 </footer>
 

@@ -203,6 +203,7 @@ namespace ProSystemMonitor
 
         private static KeyValuePair<string, int>[] _pnp = new KeyValuePair<string, int>[0];
         private static KeyValuePair<string, int>[] _rog = new KeyValuePair<string, int>[0];
+        private static KeyValuePair<string, int>[] _hid = new KeyValuePair<string, int>[0];
         public static volatile bool RogOffline;
         private static volatile int _rl = -1, _rr = -1, _rc = -1, _inMask = -1;
         // CC-12-08 bayt5: bit0 = sol kulaklık kutuda, bit4 = sağ kulaklık kutuda (kutudaki kulaklık şarj olur)
@@ -217,7 +218,18 @@ namespace ProSystemMonitor
                 new KeyValuePair<string, int>(L.T("Cetra Kutu", "Cetra Case"), _rc) };
             Combine();
         }
-        private static void Combine() { Items = _rog.Concat(_pnp).ToArray(); }
+        private static void Combine()
+        {
+            var merged = new List<KeyValuePair<string, int>>();
+            foreach (var kv in _rog) merged.Add(kv);
+            foreach (var kv in _hid)
+                if (!merged.Any(x => string.Equals(x.Key, kv.Key, StringComparison.OrdinalIgnoreCase)))
+                    merged.Add(kv);
+            foreach (var kv in _pnp)
+                if (!merged.Any(x => string.Equals(x.Key, kv.Key, StringComparison.OrdinalIgnoreCase)))
+                    merged.Add(kv);
+            Items = merged.ToArray();
+        }
 
         /// <summary>ROG Cetra alıcısının vendor raporunu (0xCC: bayt5=sol, 6=sağ, 7=kutu) sürekli dinler.</summary>
         private static void RogListen()
@@ -264,11 +276,11 @@ namespace ProSystemMonitor
             new Thread(RogListen) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
             var t = new Thread(delegate ()
             {
-                Thread.Sleep(30000);
+                Thread.Sleep(5000);
                 while (true)
                 {
                     try { if (Program.Dash != null) Refresh(); } catch { }
-                    Thread.Sleep(3 * 60 * 1000);
+                    Thread.Sleep(90 * 1000);
                 }
             }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
             t.Start();
@@ -398,9 +410,11 @@ namespace ProSystemMonitor
                 var sb = new StringBuilder();
                 try
                 {
-                    sb.AppendLine("ROG Cetra HID dökümü - " + DateTime.Now);
-                    foreach (HidSharp.HidDevice d in HidSharp.DeviceList.Local.GetHidDevices(0x0B05, 0x1AD3))
+                    sb.AppendLine("Kablosuz / Oyuncu HID dökümü - " + DateTime.Now);
+                    int[] knownVids = { 0x0B05, 0x1532, 0x1B1C, 0x046D, 0x1038, 0x0951, 0x03F0 };
+                    foreach (HidSharp.HidDevice d in HidSharp.DeviceList.Local.GetHidDevices())
                     {
+                        if (Array.IndexOf(knownVids, d.VendorID) < 0) continue;
                         sb.AppendLine();
                         sb.AppendLine("=== " + d.DevicePath);
                         try { sb.AppendLine("Ürün: " + d.GetProductName() + " | IN=" + d.GetMaxInputReportLength() + " OUT=" + d.GetMaxOutputReportLength() + " FEAT=" + d.GetMaxFeatureReportLength()); } catch (Exception ex) { sb.AppendLine("Ürün okunamadı: " + ex.Message); }
@@ -482,11 +496,258 @@ namespace ProSystemMonitor
                     if (name.Length > 0 && !list.Any(x => x.Key == name))
                         list.Add(new KeyValuePair<string, int>(name, v));
                 }
-                _pnp = list.ToArray(); Combine();
-                Status = list.Count > 0 ? list.Count + L.T(" cihaz", " devices") : L.T("Pil bilgisi veren cihaz bulunamadı", "No battery-reporting peripherals found");
+                _pnp = list.ToArray();
+                _hid = ScanHidBatteries();
+                Combine();
+                int total = Items.Length;
+                Status = total > 0 ? total + L.T(" cihaz", " devices") : L.T("Pil bilgisi veren cihaz bulunamadı", "No battery-reporting peripherals found");
             }
             catch (Exception ex) { Status = L.T("Okunamadı: ", "Read error: ") + ex.Message; }
             finally { _busy = false; }
+        }
+
+        private static KeyValuePair<string, int>[] ScanHidBatteries()
+        {
+            var found = new List<KeyValuePair<string, int>>();
+            var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (HidSharp.HidDevice d in HidSharp.DeviceList.Local.GetHidDevices())
+                {
+                    if (d.VendorID == 0x0B05 && d.ProductID == 0x1AD3) continue; // ROG Cetra ayrı canlı dinleniyor
+                    string prod = "";
+                    try { prod = (d.GetProductName() ?? "").Trim(); } catch { }
+                    if (prod.Length == 0) prod = VendorLabel(d.VendorID) + " (" + d.ProductID.ToString("X4") + ")";
+                    if (seenNames.Contains(prod)) continue;
+
+                    int pct = TryReadStandardHidBattery(d);
+                    if (pct < 0)
+                    {
+                        if (d.VendorID == 0x1532) pct = TryReadRazerBattery(d);
+                        else if (d.VendorID == 0x1038) pct = TryReadSteelSeriesBattery(d);
+                        else if (d.VendorID == 0x1B1C) pct = TryReadCorsairBattery(d);
+                        else if (d.VendorID == 0x046D) pct = TryReadLogitechBattery(d);
+                    }
+                    if (pct >= 0 && pct <= 100)
+                    {
+                        seenNames.Add(prod);
+                        found.Add(new KeyValuePair<string, int>(prod, pct));
+                    }
+                }
+            }
+            catch { }
+            return found.ToArray();
+        }
+
+        private static string VendorLabel(int vid)
+        {
+            switch (vid)
+            {
+                case 0x0B05: return "ASUS";
+                case 0x1532: return "Razer";
+                case 0x1B1C: return "Corsair";
+                case 0x046D: return "Logitech";
+                case 0x1038: return "SteelSeries";
+                case 0x0951:
+                case 0x03F0: return "HyperX";
+                default: return "HID";
+            }
+        }
+
+        private static int TryReadStandardHidBattery(HidSharp.HidDevice d)
+        {
+            try
+            {
+                HidSharp.Reports.ReportDescriptor rd = d.GetReportDescriptor();
+                foreach (HidSharp.Reports.DeviceItem di in rd.DeviceItems)
+                {
+                    foreach (HidSharp.Reports.Report r in di.Reports)
+                    {
+                        if (r.ReportType != HidSharp.Reports.ReportType.Feature && r.ReportType != HidSharp.Reports.ReportType.Input) continue;
+                        int bitOffset = 0;
+                        foreach (HidSharp.Reports.DataItem it in r.DataItems)
+                        {
+                            bool isBat = false;
+                            foreach (uint u in it.Usages.GetAllValues())
+                            {
+                                if (u == 0x00060020 || u == 0x00850065 || u == 0x00850066) { isBat = true; break; }
+                            }
+                            if (isBat && it.ElementBits > 0 && it.ElementBits <= 16)
+                            {
+                                HidSharp.HidStream st;
+                                if (d.TryOpen(out st))
+                                {
+                                    using (st)
+                                    {
+                                        byte[] buf = new byte[Math.Max(2, r.Length)];
+                                        if (r.ReportID != 0) buf[0] = r.ReportID;
+                                        bool got = false;
+                                        if (r.ReportType == HidSharp.Reports.ReportType.Feature)
+                                        {
+                                            try { st.GetFeature(buf); got = true; } catch { }
+                                        }
+                                        else
+                                        {
+                                            st.ReadTimeout = 100;
+                                            try { int n = st.Read(buf); got = n > 0; } catch { }
+                                        }
+                                        if (got)
+                                        {
+                                            int byteIdx = (r.ReportID != 0 ? 1 : 0) + (bitOffset / 8);
+                                            if (byteIdx < buf.Length)
+                                            {
+                                                int raw = buf[byteIdx];
+                                                int mn = it.LogicalMinimum, mx = it.LogicalMaximum;
+                                                if (mx > mn && mx <= 255 && raw >= mn && raw <= mx)
+                                                    return (int)Math.Round((raw - mn) * 100.0 / (mx - mn));
+                                                if (raw >= 0 && raw <= 100) return raw;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            bitOffset += it.ElementBits * it.ElementCount;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static int TryReadRazerBattery(HidSharp.HidDevice d)
+        {
+            try
+            {
+                if (d.GetMaxFeatureReportLength() < 91) return -1;
+                HidSharp.HidStream st;
+                if (!d.TryOpen(out st)) return -1;
+                using (st)
+                {
+                    byte[] req = new byte[91];
+                    req[0] = 0x00; // Report ID
+                    req[1] = 0x00; // Status
+                    req[2] = 0x1F; // Transaction ID
+                    req[6] = 0x02; // Data size
+                    req[7] = 0x07; // Command class: Power
+                    req[8] = 0x80; // Command: GetBatteryLevel
+                    byte crc = 0;
+                    for (int i = 3; i <= 88; i++) crc ^= req[i];
+                    req[89] = crc;
+                    st.SetFeature(req);
+                    Thread.Sleep(25);
+                    byte[] resp = new byte[91];
+                    resp[0] = 0x00;
+                    st.GetFeature(resp);
+                    if (resp[1] == 0x02 && resp[7] == 0x07 && resp[8] == 0x80)
+                    {
+                        int raw = resp[10];
+                        if (raw > 0 && raw <= 255) return Math.Max(0, Math.Min(100, (int)Math.Round(raw * 100.0 / 255.0)));
+                    }
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static int TryReadSteelSeriesBattery(HidSharp.HidDevice d)
+        {
+            try
+            {
+                if (d.GetMaxOutputReportLength() < 2 || d.GetMaxInputReportLength() < 4) return -1;
+                HidSharp.HidStream st;
+                if (!d.TryOpen(out st)) return -1;
+                using (st)
+                {
+                    st.ReadTimeout = 120;
+                    st.WriteTimeout = 120;
+                    byte[][] cmds = { new byte[] { 0x00, 0xB0 }, new byte[] { 0x06, 0x18 } };
+                    foreach (byte[] cmd in cmds)
+                    {
+                        try
+                        {
+                            byte[] obuf = new byte[d.GetMaxOutputReportLength()];
+                            Array.Copy(cmd, obuf, Math.Min(cmd.Length, obuf.Length));
+                            st.Write(obuf);
+                            byte[] ibuf = new byte[d.GetMaxInputReportLength()];
+                            int n = st.Read(ibuf);
+                            if (n >= 4 && (ibuf[0] == 0xB0 || ibuf[1] == 0xB0 || ibuf[0] == 0x06))
+                            {
+                                int v = ibuf[2];
+                                if (v >= 0 && v <= 4) return v * 25;
+                                if (v > 4 && v <= 100) return v;
+                                v = ibuf[3];
+                                if (v > 0 && v <= 100) return v;
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static int TryReadCorsairBattery(HidSharp.HidDevice d)
+        {
+            try
+            {
+                if (d.GetMaxInputReportLength() < 5 || d.GetMaxOutputReportLength() < 3) return -1;
+                HidSharp.HidStream st;
+                if (!d.TryOpen(out st)) return -1;
+                using (st)
+                {
+                    st.ReadTimeout = 120;
+                    st.WriteTimeout = 120;
+                    byte[] obuf = new byte[d.GetMaxOutputReportLength()];
+                    obuf[0] = 0xC9; obuf[1] = 0x64;
+                    st.Write(obuf);
+                    byte[] ibuf = new byte[d.GetMaxInputReportLength()];
+                    int n = st.Read(ibuf);
+                    if (n >= 4 && ibuf[0] == 0xC9 && ibuf[2] <= 100) return ibuf[2];
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static int TryReadLogitechBattery(HidSharp.HidDevice d)
+        {
+            try
+            {
+                HidSharp.Reports.ReportDescriptor rd = d.GetReportDescriptor();
+                bool isHidPp = false;
+                foreach (HidSharp.Reports.DeviceItem di in rd.DeviceItems)
+                    foreach (uint u in di.Usages.GetAllValues())
+                        if ((u >> 16) == 0xFF00) { isHidPp = true; break; }
+                if (!isHidPp || d.GetMaxOutputReportLength() < 20 || d.GetMaxInputReportLength() < 20) return -1;
+
+                HidSharp.HidStream st;
+                if (!d.TryOpen(out st)) return -1;
+                using (st)
+                {
+                    st.ReadTimeout = 120;
+                    st.WriteTimeout = 120;
+                    // HID++ 2.0 IRoot.GetFeature(0x1004 Unified Battery or 0x1000 Battery Level Status)
+                    byte[] q = new byte[20];
+                    q[0] = 0x11; q[1] = 0xFF; q[2] = 0x00; q[3] = 0x0A; q[4] = 0x10; q[5] = 0x00;
+                    st.Write(q);
+                    byte[] r = new byte[20];
+                    int n = st.Read(r);
+                    if (n >= 7 && r[0] == 0x11 && r[2] == 0x00 && r[4] > 0)
+                    {
+                        byte featIdx = r[4];
+                        byte[] bq = new byte[20];
+                        bq[0] = 0x11; bq[1] = 0xFF; bq[2] = featIdx; bq[3] = 0x0A;
+                        st.Write(bq);
+                        int bn = st.Read(r);
+                        if (bn >= 7 && r[0] == 0x11 && r[2] == featIdx && r[4] <= 100)
+                            return r[4];
+                    }
+                }
+            }
+            catch { }
+            return -1;
         }
     }
 }

@@ -53,7 +53,7 @@ namespace ProSystemMonitor
             if (dash != null && !dash.IsDisposed)
             {
                 dash.SaveSettings();
-                Extras.Start(dash._city);
+                if (AppPrefs.ShowWeather || AppPrefs.ShowPrayer) Extras.Start(dash._city);
                 dash.RefreshLanguage();
             }
         }

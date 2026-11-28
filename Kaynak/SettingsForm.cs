@@ -156,11 +156,11 @@ namespace ProSystemMonitor
                 TextRenderer.DrawText(e.Graphics, "O", new Font("Segoe UI", 12f, FontStyle.Bold), new Rectangle(0, 0, 36, 36), _acc, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             };
             hdr.Controls.Add(_brandLogo);
-            hdr.Controls.Add(new Label { Text = "OnMon", Left = 60, Top = 11, Width = 78, Height = 24, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), BackColor = ModernColors.SidebarBg });
-            _verBadge = new ModernBadge { Text = "v" + Updater.AppVersion, Left = 140, Top = 13, Width = 46, Height = 21, BadgeColor = _acc };
+            hdr.Controls.Add(new Label { Text = "OnMon", Left = 60, Top = 10, Width = 86, Height = 26, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), BackColor = ModernColors.SidebarBg });
+            _verBadge = new ModernBadge { Text = "v" + Updater.AppVersion, Left = 148, Top = 13, Width = 46, Height = 21, BadgeColor = _acc };
             _accentCtls.Add(_verBadge);
             hdr.Controls.Add(_verBadge);
-            hdr.Controls.Add(new Label { Text = L.T("Kontrol Merkezi", "Control Center"), Left = 60, Top = 36, Width = 170, Height = 18, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 8.3f), BackColor = ModernColors.SidebarBg });
+            hdr.Controls.Add(new Label { Text = L.T("Kontrol Merkezi", "Control Center"), Left = 60, Top = 38, Width = 170, Height = 18, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 8.3f), BackColor = ModernColors.SidebarBg });
 
             // Search bar
             var searchHost = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = ModernColors.SidebarBg };
@@ -358,13 +358,13 @@ namespace ProSystemMonitor
             var p = new Panel { Size = new Size(InitPageW, 700), AutoScroll = true, AutoScrollMargin = new Size(0, 22), BackColor = ModernColors.CanvasBg };
             p.Controls.Add(new Label
             {
-                Text = title, Left = 26, Top = 18, Width = InitPageW - 68, Height = 30,
+                Text = title, Left = 26, Top = 14, Width = InitPageW - 68, Height = 34,
                 ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 15.5f, FontStyle.Bold),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             });
             p.Controls.Add(new Label
             {
-                Text = subtitle, Left = 26, Top = 49, Width = InitPageW - 68, Height = 20,
+                Text = subtitle, Left = 26, Top = 50, Width = InitPageW - 68, Height = 22,
                 ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 9.2f),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             });
@@ -556,11 +556,18 @@ namespace ProSystemMonitor
             var ckPrayer = new ModernToggle
             {
                 Title = L.T("Namaz vakitlerini göster", "Show Prayer Times"),
-                Subtitle = L.T("Bilgi çubuğunda ve Saat kartında vakitler", "Prayer schedule on clock & info bar"),
+                Subtitle = L.T("Bilgi çubuğunda ve Saat kartında vakitler (konum gerektirir)", "Prayer schedule on clock & info bar (uses city)"),
                 Left = 14, Top = 86, Width = colW, Height = 46, AccentColor = _acc
             };
             ckPrayer.SetCheckedSilent(AppPrefs.ShowPrayer);
-            ckPrayer.CheckedChanged += delegate { if (!_loading) { AppPrefs.ShowPrayer = ckPrayer.Checked; _d.SaveSettings(); _d.Invalidate(); } };
+            ckPrayer.CheckedChanged += delegate
+            {
+                if (_loading) return;
+                AppPrefs.ShowPrayer = ckPrayer.Checked;
+                _d.SaveSettings();
+                Extras.Start(_d._city);
+                _d.Invalidate();
+            };
             _accentCtls.Add(ckPrayer);
             cPref.Controls.Add(ckPrayer);
 
@@ -571,7 +578,15 @@ namespace ProSystemMonitor
                 Left = 28 + colW, Top = 86, Width = colW, Height = 46, AccentColor = _acc
             };
             ckNight.SetCheckedSilent(AppPrefs.NightMode);
-            ckNight.CheckedChanged += delegate { if (!_loading) { AppPrefs.NightMode = ckNight.Checked; _d.SaveSettings(); _d.Invalidate(); } };
+            ckNight.CheckedChanged += delegate
+            {
+                if (_loading) return;
+                if (ckNight.Checked && !LicenseManager.RequirePro(this, L.T("Otomatik Gece Modu", "Auto Night Mode")))
+                {
+                    _loading = true; ckNight.SetCheckedSilent(false); _loading = false; return;
+                }
+                AppPrefs.NightMode = ckNight.Checked; _d.SaveSettings(); _d.Invalidate();
+            };
             _accentCtls.Add(ckNight);
             cPref.Controls.Add(ckNight);
 
@@ -649,14 +664,30 @@ namespace ProSystemMonitor
                 string id = (string)_layoutList.Items[e.Index];
                 string nm = DashboardForm.GetTplName(id);
                 string desc = DashboardForm.GetTplDesc(id);
+                bool locked = !LicenseManager.IsPro && !LicenseManager.IsFreeLayout(id);
                 using (var fn = new Font("Segoe UI", 9.6f, sel ? FontStyle.Bold : FontStyle.Regular))
-                    TextRenderer.DrawText(g, nm, fn, new Rectangle(e.Bounds.X + 14, e.Bounds.Y + 4, e.Bounds.Width - 20, 20), sel ? _acc : ModernColors.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    TextRenderer.DrawText(g, nm, fn, new Rectangle(e.Bounds.X + 14, e.Bounds.Y + 4, e.Bounds.Width - (locked ? 62 : 20), 20), sel ? _acc : ModernColors.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                if (locked)
+                {
+                    using (var fp = new Font("Segoe UI", 7.5f, FontStyle.Bold))
+                        TextRenderer.DrawText(g, "PRO", fp, new Rectangle(e.Bounds.Right - 48, e.Bounds.Y + 4, 38, 20), ModernColors.Warn, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                }
                 using (var fd = new Font("Segoe UI", 8.2f))
                     TextRenderer.DrawText(g, desc, fd, new Rectangle(e.Bounds.X + 14, e.Bounds.Y + 23, e.Bounds.Width - 20, 17), ModernColors.Dim, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             };
             _layoutList.SelectedIndexChanged += delegate
             {
-                if (!_loading && _layoutList.SelectedIndex >= 0) _d.SetLayout(ids[_layoutList.SelectedIndex]);
+                if (!_loading && _layoutList.SelectedIndex >= 0)
+                {
+                    string chosenId = ids[_layoutList.SelectedIndex];
+                    if (!LicenseManager.IsPro && !LicenseManager.IsFreeLayout(chosenId) && !LicenseManager.RequirePro(this, DashboardForm.GetTplName(chosenId)))
+                    {
+                        _loading = true; _layoutList.SelectedIndex = Math.Max(0, Array.IndexOf(ids, _d._layout)); _loading = false;
+                        _layoutList.Invalidate();
+                        return;
+                    }
+                    _d.SetLayout(chosenId);
+                }
                 _layoutList.Invalidate();
             };
             leftCard.Controls.Add(_layoutList);
@@ -745,14 +776,21 @@ namespace ProSystemMonitor
                 using (var ft = new Font("Segoe UI", 9.6f, sel ? FontStyle.Bold : FontStyle.Regular))
                     TextRenderer.DrawText(g, t.Title, ft, new Rectangle(sx + 98, e.Bounds.Y, Math.Max(40, e.Bounds.Width - sx - 180), e.Bounds.Height), sel ? _acc : ModernColors.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
+                bool locked = !LicenseManager.IsPro && !LicenseManager.IsFreeTheme(t.Id);
                 using (var fs = new Font("Segoe UI", 7.8f, FontStyle.Bold))
-                    TextRenderer.DrawText(g, (t.Style ?? "flat").ToUpperInvariant(), fs, new Rectangle(e.Bounds.Right - 84, e.Bounds.Y, 72, e.Bounds.Height), ModernColors.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    TextRenderer.DrawText(g, locked ? "PRO" : (t.Style ?? "flat").ToUpperInvariant(), fs, new Rectangle(e.Bounds.Right - 84, e.Bounds.Y, 72, e.Bounds.Height), locked ? ModernColors.Warn : ModernColors.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
             _themeList.SelectedIndexChanged += delegate
             {
                 if (!_loading && _themeList.SelectedIndex >= 0)
                 {
                     Theme chosen = Themes.All[_themeList.SelectedIndex];
+                    if (!LicenseManager.IsPro && !LicenseManager.IsFreeTheme(chosen.Id) && !LicenseManager.RequirePro(this, chosen.Title))
+                    {
+                        _loading = true; _themeList.SelectedIndex = Math.Max(0, Array.IndexOf(Themes.All, _d._th)); _loading = false;
+                        _themeList.Invalidate();
+                        return;
+                    }
                     _d.SetTheme(chosen);
                     _acc = _d._th.A1;
                     if (_themeActiveBadge != null) _themeActiveBadge.Text = chosen.Title;
@@ -775,9 +813,9 @@ namespace ProSystemMonitor
         private Panel BuildLayoutsPage()
         {
             var p = new Panel { Size = new Size(InitPageW, 700), BackColor = ModernColors.CanvasBg };
-            var hdr = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = ModernColors.CanvasBg };
-            hdr.Controls.Add(new Label { Text = L.T("Düzen Galerisi ve Paylaşım", "Layout Gallery & Sharing"), Left = 26, Top = 14, Width = 600, Height = 28, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 15.5f, FontStyle.Bold) });
-            hdr.Controls.Add(new Label { Text = L.T("Kategoriye göre filtrele, .onmon düzenlerini sürükle-bırak ile ekle veya dışa aktar.", "Filter by category, drag-and-drop .onmon files to import, or share your own layouts."), Left = 26, Top = 42, Width = 760, Height = 18, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 9f) });
+            var hdr = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = ModernColors.CanvasBg };
+            hdr.Controls.Add(new Label { Text = L.T("Düzen Galerisi ve Paylaşım", "Layout Gallery & Sharing"), Left = 26, Top = 14, Width = 600, Height = 34, ForeColor = ModernColors.Text, Font = new Font("Segoe UI", 15.5f, FontStyle.Bold) });
+            hdr.Controls.Add(new Label { Text = L.T("Kategoriye göre filtrele, .onmon düzenlerini sürükle-bırak ile ekle veya dışa aktar.", "Filter by category, drag-and-drop .onmon files to import, or share your own layouts."), Left = 26, Top = 50, Width = 760, Height = 22, ForeColor = ModernColors.Dim, Font = new Font("Segoe UI", 9f) });
             p.Controls.Add(hdr);
             _galleryCtrl = new GalleryControl(_d) { Dock = DockStyle.Fill };
             p.Controls.Add(_galleryCtrl);
@@ -984,13 +1022,54 @@ namespace ProSystemMonitor
                 L.T("Oyun Oturumları", "Game Sessions"),
                 L.T("1 dakikadan uzun oyun oturumları ortalama FPS, %1 düşük, zirve sıcaklık ve güçle otomatik kaydedilir.", "Game sessions longer than 1 minute are logged with Avg FPS, 1% Low, peak temperatures, and power."));
 
-            ModernCard cOpt = AddCard(p, 80, 68, false);
+            ModernCard cOpt = AddCard(p, 80, 124, false);
             AddToggle(cOpt,
                 L.T("Oyun algılanınca otomatik Oyun HUD düzenine geç", "Auto-switch to Gaming HUD when a game launches"),
                 L.T("Oyun kapandığında önceki düzenine geri döner", "Restores your previous layout after exiting the game"),
                 10, _d._autoGame, v => { _d._autoGame = v; _d.SaveSettings(); });
 
-            ModernCard cTbl = AddCard(p, 160, 520, true);
+            cOpt.Controls.Add(new Label { Text = L.T("Oyun açılınca ses:", "Game audio profile:"), Left = 16, Top = 80, Width = 148, Height = 22, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg });
+            ComboBox cbGameProf = StyledCombo(cOpt, 168, 76, 200, ComboBoxStyle.DropDownList);
+            cOpt.Controls.Add(new Label { Text = L.T("Çıkışta:", "On exit:"), Left = 384, Top = 80, Width = 78, Height = 22, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg });
+            ComboBox cbIdleProf = StyledCombo(cOpt, 466, 76, 200, ComboBoxStyle.DropDownList);
+
+            AudioProfiles.Load();
+            string noneLbl = L.T("(Değiştirme)", "(None)");
+            cbGameProf.Items.Add(noneLbl);
+            cbIdleProf.Items.Add(noneLbl);
+            int gIdx = 0, iIdx = 0;
+            for (int i = 0; i < AudioProfiles.All.Count; i++)
+            {
+                string pn = AudioProfiles.All[i].Name;
+                cbGameProf.Items.Add(pn);
+                cbIdleProf.Items.Add(pn);
+                if (string.Equals(pn, AppPrefs.GameAudioProfile, StringComparison.OrdinalIgnoreCase)) gIdx = i + 1;
+                if (string.Equals(pn, AppPrefs.IdleAudioProfile, StringComparison.OrdinalIgnoreCase)) iIdx = i + 1;
+            }
+            cbGameProf.SelectedIndex = gIdx;
+            cbIdleProf.SelectedIndex = iIdx;
+            cbGameProf.SelectedIndexChanged += delegate
+            {
+                if (_loading) return;
+                if (cbGameProf.SelectedIndex > 0 && !LicenseManager.RequirePro(this, L.T("Oyun Otomatik Ses Profili", "Auto Game Audio Profile")))
+                {
+                    _loading = true; cbGameProf.SelectedIndex = 0; _loading = false; return;
+                }
+                AppPrefs.GameAudioProfile = cbGameProf.SelectedIndex <= 0 ? "" : cbGameProf.SelectedItem.ToString();
+                _d.SaveSettings();
+            };
+            cbIdleProf.SelectedIndexChanged += delegate
+            {
+                if (_loading) return;
+                if (cbIdleProf.SelectedIndex > 0 && !LicenseManager.RequirePro(this, L.T("Oyun Otomatik Ses Profili", "Auto Game Audio Profile")))
+                {
+                    _loading = true; cbIdleProf.SelectedIndex = 0; _loading = false; return;
+                }
+                AppPrefs.IdleAudioProfile = cbIdleProf.SelectedIndex <= 0 ? "" : cbIdleProf.SelectedItem.ToString();
+                _d.SaveSettings();
+            };
+
+            ModernCard cTbl = AddCard(p, 216, 464, true);
             CardTitle(cTbl, L.T("OTURUM GEÇMİŞİ", "SESSION HISTORY"), 16, 12, 300);
             _sessList = StyledLV(cTbl, 16, 38, cTbl.Width - 32, cTbl.Height - 104, false, true);
             _sessList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -1002,7 +1081,7 @@ namespace ProSystemMonitor
 
             var bRef = AddBtn(cTbl, L.T("Yenile", "Refresh"), 16, cTbl.Height - 50, 120, ModernButtonVariant.Secondary, delegate { RefreshSessions(); });
             bRef.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            var bCsv = AddBtn(cTbl, L.T("Kayıt Dosyasını Aç (CSV)", "Open CSV Log"), 146, cTbl.Height - 50, 200, ModernButtonVariant.Secondary, delegate { try { if (File.Exists(GameSession.CsvPath)) Process.Start(GameSession.CsvPath); } catch { } });
+            var bCsv = AddBtn(cTbl, L.T("Kayıt Dosyasını Aç (CSV)", "Open CSV Log"), 146, cTbl.Height - 50, 200, ModernButtonVariant.Secondary, delegate { if (!LicenseManager.RequirePro(this, L.T("CSV Dışa Aktarma", "CSV Export"))) return; try { if (File.Exists(GameSession.CsvPath)) Process.Start(GameSession.CsvPath); } catch { } });
             bCsv.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             var bDir = AddBtn(cTbl, L.T("Klasörü Aç", "Open Folder"), 356, cTbl.Height - 50, 140, ModernButtonVariant.Secondary, delegate { try { Process.Start(AppData.Dir); } catch { } });
             bDir.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -1134,8 +1213,8 @@ namespace ProSystemMonitor
                 L.T("Konum ve Uyarılar", "Location & Alerts"),
                 L.T("Hava durumu ve namaz vakitleri şehri ile yüksek sıcaklık tepsi bildirimlerini ayarla.", "Configure city for weather & prayer times and set thermal tray alert notifications."));
 
-            ModernCard cLoc = AddCard(p, 80, 134, false);
-            CardTitle(cLoc, L.T("ŞEHİR (HAVA DURUMU VE VAKİTLER)", "CITY (WEATHER & PRAYER TIMES)"), 16, 12, 460);
+            ModernCard cLoc = AddCard(p, 80, 192, false);
+            CardTitle(cLoc, L.T("ŞEHİR VE KONUM KULLANIMI (İSTEĞE BAĞLI)", "CITY & LOCATION USAGE (OPTIONAL)"), 16, 12, 520);
             _cityBox = StyledCombo(cLoc, 16, 42, 300, ComboBoxStyle.DropDown);
             foreach (string c in new[] { "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya", "trabzon", "kocaeli", "gaziantep", "london,uk", "berlin,germany", "amsterdam,netherlands", "new york,usa", "dubai,uae" }) _cityBox.Items.Add(c);
             _cityBox.Text = _d._city;
@@ -1145,9 +1224,32 @@ namespace ProSystemMonitor
                 if (c.Length == 0) return;
                 _d._city = c; _d.SaveSettings(); Extras.Start(c);
             });
-            cLoc.Controls.Add(new Label { Text = L.T("Şehir adını veya 'şehir,ülke' biçimini yazabilirsin (ör. izmir, london,uk, berlin,germany).", "Enter any city or 'city,country' format (e.g. istanbul, london,uk, new york,usa)."), Left = 16, Top = 92, Width = cLoc.Width - 32, Height = 22, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 8.8f) });
+            cLoc.Controls.Add(new Label { Text = L.T("Konum/şehir bilgisi yalnızca Hava Durumu veya Namaz Vakitleri açıkken kullanılır.", "City/location is only used when Weather or Prayer Times is enabled."), Left = 16, Top = 84, Width = cLoc.Width - 32, Height = 20, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 8.8f) });
 
-            ModernCard cAl = AddCard(p, 226, 336, false);
+            int locColW = (cLoc.Width - 42) / 2;
+            var ckLocWeather = new ModernToggle
+            {
+                Title = L.T("Hava durumunu göster", "Show Weather"),
+                Subtitle = L.T("Seçili şehir için sıcaklık ve hava durumu", "Temperature & conditions for city"),
+                Left = 14, Top = 114, Width = locColW, Height = 46, AccentColor = _acc
+            };
+            ckLocWeather.SetCheckedSilent(AppPrefs.ShowWeather);
+            ckLocWeather.CheckedChanged += delegate { if (!_loading) { AppPrefs.ShowWeather = ckLocWeather.Checked; _d.SaveSettings(); Extras.Start(_d._city); _d.Invalidate(); } };
+            _accentCtls.Add(ckLocWeather);
+            cLoc.Controls.Add(ckLocWeather);
+
+            var ckLocPrayer = new ModernToggle
+            {
+                Title = L.T("Ezan / Namaz vakitlerini göster", "Show Prayer Times"),
+                Subtitle = L.T("Seçili şehir için vakit geri sayımı", "Prayer schedule for selected city"),
+                Left = 28 + locColW, Top = 114, Width = locColW, Height = 46, AccentColor = _acc
+            };
+            ckLocPrayer.SetCheckedSilent(AppPrefs.ShowPrayer);
+            ckLocPrayer.CheckedChanged += delegate { if (!_loading) { AppPrefs.ShowPrayer = ckLocPrayer.Checked; _d.SaveSettings(); Extras.Start(_d._city); _d.Invalidate(); } };
+            _accentCtls.Add(ckLocPrayer);
+            cLoc.Controls.Add(ckLocPrayer);
+
+            ModernCard cAl = AddCard(p, 284, 336, false);
             CardTitle(cAl, L.T("ÖZELLEŞTİRİLEBİLİR UYARI EŞİKLERİ", "CUSTOM ALERT THRESHOLDS"), 16, 12, 460);
             AddToggle(cAl,
                 L.T("Yüksek sıcaklık & sistem uyarıları", "Threshold tray alerts"),
@@ -1218,21 +1320,80 @@ namespace ProSystemMonitor
             AddBtn(cWin, L.T("Panoyu Küçült", "Minimize Dashboard"), 16, 194, 170, ModernButtonVariant.Secondary, delegate { _d.UserMinimize(); });
             AddBtn(cWin, L.T("Panoyu Kapat", "Close Dashboard"), 196, 194, 170, ModernButtonVariant.Secondary, delegate { _d.Close(); });
 
-            ModernCard cSys = AddCard(p, 332, 134, false);
+            ModernCard cSys = AddCard(p, 332, 152, false);
             CardTitle(cSys, L.T("OTOMATİK BAŞLATMA VE PERFORMANS", "STARTUP & PERFORMANCE"), 16, 12, 460);
             bool auto = false; try { auto = Program.IsAutostartEnabled(); } catch { }
             AddToggle(cSys, L.T("Windows ile otomatik başlat", "Start automatically with Windows"), L.T("Görev Zamanlayıcı ile yönetici yetkisinde UAC sormadan açılır", "Launches silently with full sensor permissions via Task Scheduler"), 36, auto, v => System.Threading.ThreadPool.QueueUserWorkItem(delegate { Program.SetAutostart(v); }));
-            AddToggle(cSys, L.T("Düşük CPU tasarruf modu", "Low CPU power-saving mode"), L.T("Sensör verileri 1 saniye yerine 2 saniyede bir okunur", "Polls hardware sensors every 2 seconds instead of 1 second"), 84, _d._lowCpu, v => { _d._lowCpu = v; Program.PollIntervalMs = v ? 2000 : 1000; _d.SaveSettings(); });
+            AddToggle(cSys, L.T("Düşük CPU tasarruf modu", "Low CPU power-saving mode"), L.T("Sensör verileri 1 saniye yerine 2 saniyede bir okunur", "Polls hardware sensors every 2 seconds instead of 1 second"), 92, _d._lowCpu, v => { _d._lowCpu = v; Program.PollIntervalMs = v ? 2000 : 1000; _d.SaveSettings(); });
 
-            ModernCard cWeb = AddCard(p, 478, 92, false);
+            ModernCard cWeb = AddCard(p, 496, 92, false);
             CardTitle(cWeb, L.T("WEB ARAYÜZÜ VE UYGULAMA", "WEB TELEMETRY UI & APP"), 16, 12, 460);
             AddBtn(cWeb, L.T("🌐 Tarayıcıda Aç", "🌐 Open in Browser"), 16, 40, 174, ModernButtonVariant.Secondary, delegate { Program.LaunchBrowserDashboard(); });
             AddBtn(cWeb, L.T("Edge Uygulaması Olarak Aç", "Open as Edge App"), 200, 40, 210, ModernButtonVariant.Secondary, delegate { Program.LaunchEdgeDashboard(); });
             var bExit = AddBtn(cWeb, L.T("Uygulamadan Çık", "Exit Application"), cWeb.Width - 186, 40, 170, ModernButtonVariant.Danger, delegate { Program.ExitAppAsk(); });
             bExit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
+            // Phone/Tablet 2nd Screen (LAN + QR) & OBS Overlay Card
+            ModernCard cLan = AddCard(p, 600, 166, false);
+            var qrBox = new PictureBox
+            {
+                Left = cLan.Width - 148, Top = 17, Width = 132, Height = 132,
+                SizeMode = PictureBoxSizeMode.Zoom, BackColor = ModernColors.InputBg,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            cLan.Controls.Add(qrBox);
+
+            var lblLanUrl = new Label
+            {
+                Left = 16, Top = 72, Width = cLan.Width - 180, Height = 24,
+                ForeColor = _acc, BackColor = ModernColors.CardBg,
+                Font = new Font("Consolas", 9.5f, FontStyle.Bold),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            cLan.Controls.Add(lblLanUrl);
+
+            Action syncLanUi = delegate
+            {
+                string lanUrl = "http://" + Program.GetLanIp() + ":" + Program.Port + "/";
+                lblLanUrl.Text = AppPrefs.LanWebEnabled
+                    ? lanUrl
+                    : L.T("Yerel ağ paylaşımı kapalı (sadece 127.0.0.1)", "LAN sharing off (localhost only)");
+                lblLanUrl.ForeColor = AppPrefs.LanWebEnabled ? _acc : ModernColors.Dim;
+                Image oldImg = qrBox.Image;
+                qrBox.Image = AppPrefs.LanWebEnabled ? QrGen.Render(lanUrl, 4, 2) : null;
+                if (oldImg != null) { try { oldImg.Dispose(); } catch { } }
+            };
+
+            ModernToggle ckLan = null;
+            ckLan = AddToggle(cLan,
+                L.T("Telefon / Tablet 2. Ekran (Yerel Ağ + QR)", "Phone / Tablet 2nd Screen (LAN + QR)"),
+                L.T("Aynı Wi-Fi ağındaki cihazların QR okutarak canlı sensörleri görmesini sağlar", "Allows devices on your Wi-Fi to scan QR and view live sensors"),
+                10, AppPrefs.LanWebEnabled, v =>
+                {
+                    if (v && !LicenseManager.RequirePro(this, L.T("Telefon / Tablet 2. Ekran (LAN + QR)", "Phone / Tablet 2nd Screen (LAN + QR)")))
+                    {
+                        _loading = true; ckLan.SetCheckedSilent(false); _loading = false; return;
+                    }
+                    AppPrefs.LanWebEnabled = v;
+                    _d.SaveSettings();
+                    Program.RestartHttpServer();
+                    syncLanUi();
+                });
+            ckLan.Width = cLan.Width - 168;
+
+            AddBtn(cLan, L.T("Ağ URL'sini Kopyala", "Copy LAN URL"), 16, 110, 174, ModernButtonVariant.Secondary, delegate
+            {
+                try { Clipboard.SetText("http://" + Program.GetLanIp() + ":" + Program.Port + "/"); } catch { }
+            });
+            AddBtn(cLan, L.T("OBS Overlay URL Kopyala", "Copy OBS Overlay URL"), 200, 110, 224, ModernButtonVariant.Secondary, delegate
+            {
+                if (!LicenseManager.RequirePro(this, "OBS Overlay")) return;
+                try { Clipboard.SetText("http://127.0.0.1:" + Program.Port + "/overlay"); } catch { }
+            });
+            syncLanUi();
+
             // Mini Overlay HUD & Tray Icon Card
-            ModernCard cHud = AddCard(p, 582, 162, false);
+            ModernCard cHud = AddCard(p, 778, 162, false);
             CardTitle(cHud, L.T("MİNİ OVERLAY HUD (TEK MONİTÖR) VE TEPSİ SİMGESİ", "MINI OVERLAY HUD & LIVE TRAY ICON"), 16, 12, 560);
             AddToggle(cHud,
                 L.T("Oyun içi tıklamayı geçiren Mini Overlay HUD", "In-game click-through Mini Overlay HUD"),
@@ -1249,7 +1410,15 @@ namespace ProSystemMonitor
             ComboBox cbTray = StyledCombo(cHud, 280, 100, 150, ComboBoxStyle.DropDownList);
             cbTray.Items.AddRange(new object[] { L.T("OnMon Logo", "OnMon Logo"), L.T("Canlı CPU °C", "Live CPU Temp"), L.T("Canlı GPU °C", "Live GPU Temp") });
             cbTray.SelectedIndex = Math.Max(0, Math.Min(2, AppPrefs.TrayIconMode));
-            cbTray.SelectedIndexChanged += delegate { if (!_loading) { AppPrefs.TrayIconMode = cbTray.SelectedIndex; _d.SaveSettings(); Program.UpdateTrayLive(Program.LastSnap); } };
+            cbTray.SelectedIndexChanged += delegate
+            {
+                if (_loading) return;
+                if (cbTray.SelectedIndex > 0 && !LicenseManager.RequirePro(this, L.T("Canlı Sıcaklık Tepsi İkonu", "Live Temperature Tray Icon")))
+                {
+                    _loading = true; cbTray.SelectedIndex = 0; _loading = false; return;
+                }
+                AppPrefs.TrayIconMode = cbTray.SelectedIndex; _d.SaveSettings(); Program.UpdateTrayLive(Program.LastSnap);
+            };
 
             var slOvOp = new ModernSlider { Label = L.T("OPAKLIK", "OPACITY"), Suffix = "%", Minimum = 30, Maximum = 100, Left = 446, Top = 94, Width = cHud.Width - 462, Height = 46, AccentColor = _acc, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             slOvOp.SetValueSilent(Math.Max(30, Math.Min(100, AppPrefs.OverlayOpacity)));
@@ -1258,10 +1427,11 @@ namespace ProSystemMonitor
             cHud.Controls.Add(slOvOp);
 
             // Backup, Restore & Setup Wizard Card
-            ModernCard cBak = AddCard(p, 756, 98, false);
+            ModernCard cBak = AddCard(p, 952, 98, false);
             CardTitle(cBak, L.T("YEDEKLEME VE KURULUM SİHİRBAZI", "BACKUP, RESTORE & SETUP WIZARD"), 16, 12, 520);
             AddBtn(cBak, L.T("📤 Ayarları Yedekle…", "📤 Backup Settings…"), 16, 42, 184, ModernButtonVariant.Secondary, delegate
             {
+                if (!LicenseManager.RequirePro(this, L.T("Yedekleme ve Geri Yükleme", "Backup & Restore"))) return;
                 using (var sd = new SaveFileDialog { Title = L.T("OnMon Yedeği Kaydet", "Save OnMon Backup"), Filter = "OnMon Backup (*.onmonbak)|*.onmonbak", FileName = "OnMon_Backup_" + DateTime.Now.ToString("yyyyMMdd") + ".onmonbak", DefaultExt = "onmonbak" })
                 {
                     if (sd.ShowDialog(this) != DialogResult.OK) return;
@@ -1276,6 +1446,7 @@ namespace ProSystemMonitor
             });
             AddBtn(cBak, L.T("📥 Yedekten Geri Yükle…", "📥 Restore Backup…"), 210, 42, 196, ModernButtonVariant.Secondary, delegate
             {
+                if (!LicenseManager.RequirePro(this, L.T("Yedekleme ve Geri Yükleme", "Backup & Restore"))) return;
                 using (var od = new OpenFileDialog { Title = L.T("OnMon Yedeği Yükle", "Restore OnMon Backup"), Filter = "OnMon Backup (*.onmonbak)|*.onmonbak|All|*.*" })
                 {
                     if (od.ShowDialog(this) != DialogResult.OK) return;
@@ -1419,7 +1590,7 @@ namespace ProSystemMonitor
                 L.T("GitHub deposundan (ooemir23/OnMon) SHA-256 doğrulamalı otomatik uygulama güncellemesi.", "Automatic SHA-256 verified updates directly from github.com/ooemir23/OnMon."));
 
             // Hero update status card
-            ModernCard cHero = AddCard(p, 80, 152, false);
+            ModernCard cHero = AddCard(p, 80, 156, false);
             _updBadge = new ModernBadge { Text = L.T("✓ Güncelsin", "✓ Up to date"), Left = 18, Top = 16, Width = 148, Height = 26, BadgeColor = ModernColors.Good };
             _updInstalledBadge = new ModernBadge { Text = L.T("Yüklü: v", "Installed: v") + Updater.AppVersion, Left = 176, Top = 16, Width = 114, Height = 26, BadgeColor = _acc };
             _updLatestBadge = new ModernBadge { Text = L.T("Sunucu: --", "Latest: --"), Left = 298, Top = 16, Width = 114, Height = 26, BadgeColor = ModernColors.Dim };
@@ -1428,12 +1599,12 @@ namespace ProSystemMonitor
             cHero.Controls.Add(_updInstalledBadge);
             cHero.Controls.Add(_updLatestBadge);
 
-            _updVer = new Label { Left = 18, Top = 52, Width = cHero.Width - 36, Height = 24, ForeColor = ModernColors.Text, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+            _updVer = new Label { Left = 18, Top = 48, Width = cHero.Width - 36, Height = 26, ForeColor = ModernColors.Text, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             _updStatus = new Label { Left = 18, Top = 76, Width = cHero.Width - 36, Height = 22, ForeColor = ModernColors.Dim, BackColor = ModernColors.CardBg, Font = new Font("Segoe UI", 9.2f), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             cHero.Controls.Add(_updVer);
             cHero.Controls.Add(_updStatus);
 
-            _updCheck = AddBtn(cHero, L.T("↻ Güncellemeleri Denetle", "↻ Check for Updates"), 18, 106, 224, ModernButtonVariant.Secondary, delegate
+            _updCheck = AddBtn(cHero, L.T("↻ Güncellemeleri Denetle", "↻ Check for Updates"), 18, 108, 224, ModernButtonVariant.Secondary, delegate
             {
                 _updStatus.Text = L.T("GitHub kontrol ediliyor…", "Checking GitHub…");
                 _updCheck.Enabled = false;
@@ -1443,7 +1614,7 @@ namespace ProSystemMonitor
                     try { BeginInvoke((MethodInvoker)delegate { _updCheck.Enabled = true; RefreshUpdate(); }); } catch { }
                 });
             });
-            _updGo = AddBtn(cHero, L.T("⬇ Şimdi Güncelle ve Yeniden Başlat", "⬇ Update & Restart Now"), 252, 106, 286, ModernButtonVariant.Primary, delegate
+            _updGo = AddBtn(cHero, L.T("⬇ Şimdi Güncelle ve Yeniden Başlat", "⬇ Update & Restart Now"), 252, 108, 286, ModernButtonVariant.Primary, delegate
             {
                 if (MessageBox.Show(this, L.T("Uygulama güncellenip yeniden başlatılacak. Devam edilsin mi?", "The application will download and restart automatically. Continue?"), L.T("Güncelleme", "Update"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 _updGo.Enabled = false;
@@ -1456,14 +1627,52 @@ namespace ProSystemMonitor
             });
 
             // Auto-check toggle card
-            ModernCard cAuto = AddCard(p, 244, 62, false);
+            ModernCard cAuto = AddCard(p, 248, 62, false);
             AddToggle(cAuto,
                 L.T("Otomatik güncelleme denetimi", "Automatic update checks"),
                 L.T("Açılışta ve 6 saatte bir arka planda yeni sürümü kontrol edip bildirim gösterir", "Checks at startup and every 6 hours, showing a tray notification for new releases"),
                 8, Updater.AutoCheck, v => Updater.AutoCheck = v);
 
+            // Store & Support Infrastructure Card
+            ModernCard cSupport = AddCard(p, 322, 98, false);
+            CardTitle(cSupport, L.T("DAĞITIM KANALI, MAĞAZALAR VE DESTEK", "DISTRIBUTION CHANNEL, STORES & SUPPORT"), 18, 12, 420);
+            var chBadge = new ModernBadge
+            {
+                Text = StoreSupport.ChannelLabel + " · " + LicenseManager.TierLabel, Left = cSupport.Width - 260, Top = 10, Width = 242, Height = 22,
+                BadgeColor = LicenseManager.IsPro ? ModernColors.Good : _acc, Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            _accentCtls.Add(chBadge);
+            cSupport.Controls.Add(chBadge);
+
+            var bCoffee = AddBtn(cSupport,
+                StoreSupport.HasCoffee ? L.T("☕ Kahve Ismarla", "☕ Buy Coffee") : L.T("☕ Kahve (Yakında)", "☕ Coffee (Soon)"),
+                18, 44, 176, ModernButtonVariant.Primary, delegate { StoreSupport.OpenUrl(StoreSupport.BuyMeACoffeeUrl); });
+            bCoffee.Enabled = StoreSupport.HasCoffee;
+
+            var bMsStore = AddBtn(cSupport,
+                StoreSupport.HasMsStore ? "MS Store (" + StoreSupport.StorePrice + ")" : L.T("MS Store ($4.99 · Yakında)", "MS Store ($4.99 · Soon)"),
+                204, 44, 186, ModernButtonVariant.Secondary, delegate { StoreSupport.OpenUrl(StoreSupport.MicrosoftStoreUrl); });
+            bMsStore.Enabled = StoreSupport.HasMsStore;
+
+            var bSteam = AddBtn(cSupport,
+                StoreSupport.HasSteam ? "Steam (" + StoreSupport.StorePrice + ")" : L.T("Steam ($4.99 · Yakında)", "Steam ($4.99 · Soon)"),
+                400, 44, 166, ModernButtonVariant.Secondary, delegate { StoreSupport.OpenUrl(StoreSupport.SteamStoreUrl); });
+            bSteam.Enabled = StoreSupport.HasSteam;
+
+            if (!LicenseManager.IsPro)
+            {
+                AddBtn(cSupport, L.T("Pro / Lisans…", "Pro / License…"), 576, 44, 132, ModernButtonVariant.Secondary, delegate
+                {
+                    LicenseManager.RequirePro(this, "OnMon PRO");
+                    chBadge.Text = StoreSupport.ChannelLabel + " · " + LicenseManager.TierLabel;
+                    chBadge.BadgeColor = LicenseManager.IsPro ? ModernColors.Good : _acc;
+                });
+            }
+
+            AddBtn(cSupport, "GitHub", LicenseManager.IsPro ? 576 : 716, 44, 96, ModernButtonVariant.Ghost, delegate { StoreSupport.OpenUrl(StoreSupport.GitHubRepoUrl); });
+
             // Changelog card
-            ModernCard cNotes = AddCard(p, 318, 360, true);
+            ModernCard cNotes = AddCard(p, 432, 246, true);
             CardTitle(cNotes, L.T("SÜRÜM NOTLARI VE DEĞİŞİKLİK GEÇMİŞİ", "RELEASE NOTES & CHANGELOG"), 18, 12, 460);
             _updNotes = new TextBox
             {
@@ -1541,15 +1750,34 @@ namespace ProSystemMonitor
             AddBtn(cAct, L.T("Sensör Listesini Kaydet", "Save Sensor Dump"), 150, 14, 210, ModernButtonVariant.Secondary, delegate { Program.RequestSensorDump(); });
             AddBtn(cAct, L.T("Uygulama Klasörünü Aç", "Open App Folder"), 370, 14, 200, ModernButtonVariant.Secondary, delegate { try { Process.Start("explorer.exe", AppDomain.CurrentDomain.BaseDirectory); } catch { } });
 
-            AddBtn(cAct, L.T("PawnIO Sürücüsünü Kur (winget)", "Install PawnIO Driver (winget)"), 16, 58, 250, ModernButtonVariant.Secondary, delegate
+            ModernButton bPawn = null;
+            bool pawnInstalled = Program.IsPawnIoInstalled();
+            bPawn = AddBtn(cAct, pawnInstalled ? L.T("✓ PawnIO Kurulu", "✓ PawnIO Installed") : L.T("PawnIO Sürücüsünü Sessiz Kur", "Install PawnIO Silently"), 16, 58, 250, ModernButtonVariant.Secondary, delegate
             {
-                if (MessageBox.Show(
-                    L.T("CPU sıcaklık/güç ve anakart fan/voltaj sensörleri için PawnIO sürücüsü gerekir (Windows Bellek Bütünlüğü ile uyumlu, imzalı sürücü).\n\nwinget ile 'namazso.PawnIO' kurulsun mu?",
-                        "PawnIO driver is required for CPU package temp/power and motherboard SuperIO sensors (signed driver compatible with Windows Core Isolation).\n\nInstall 'namazso.PawnIO' via winget?"),
+                if (MessageBox.Show(this,
+                    L.T("CPU sıcaklık/güç ve anakart fan/voltaj sensörleri için PawnIO sürücüsü arka planda sessizce kurulacak (Windows Bellek Bütünlüğü ile uyumlu, imzalı sürücü).\n\nKurulum başlatılsın mı?",
+                        "PawnIO driver will be installed silently in the background for CPU package temp/power and motherboard SuperIO sensors (signed driver compatible with Windows Core Isolation).\n\nStart silent installation?"),
                     "OnMon", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-                try { Process.Start(new ProcessStartInfo("cmd.exe", "/c winget install --id namazso.PawnIO -e --accept-source-agreements --accept-package-agreements & echo. & echo Done. Please restart OnMon. & pause") { UseShellExecute = true }); }
-                catch (Exception ex) { MessageBox.Show(L.T("Başlatılamadı: ", "Could not start: ") + ex.Message); }
+                bPawn.Enabled = false;
+                bPawn.Text = L.T("Sessiz kuruluyor…", "Installing silently…");
+                Program.InstallPawnIoSilentAsync(this, delegate (bool ok, string err)
+                {
+                    if (IsDisposed) return;
+                    if (ok)
+                    {
+                        bPawn.Text = L.T("✓ PawnIO Kurulu", "✓ PawnIO Installed");
+                        RefreshDiag();
+                        MessageBox.Show(this, L.T("PawnIO sürücüsü sessizce kuruldu. Sensörlerin aktif olması için OnMon'u yeniden başlatın.", "PawnIO driver installed silently. Please restart OnMon to activate sensors."), "OnMon", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        bPawn.Enabled = true;
+                        bPawn.Text = L.T("PawnIO Sürücüsünü Sessiz Kur", "Install PawnIO Silently");
+                        MessageBox.Show(this, L.T("PawnIO kurulamadı: ", "Could not install PawnIO: ") + (string.IsNullOrEmpty(err) ? L.T("Yetki veya ağ hatası.", "Permission or network error.") : err), "OnMon", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                });
             });
+            if (pawnInstalled) bPawn.Enabled = false;
             AddBtn(cAct, L.T("pawnio.eu Sitesini Aç", "Open pawnio.eu"), 276, 58, 180, ModernButtonVariant.Ghost, delegate { try { Process.Start("https://pawnio.eu"); } catch { } });
             AddBtn(cAct, L.T("🔄 Peak Değerlerini Sıfırla", "🔄 Reset Session Peaks"), 466, 58, 210, ModernButtonVariant.Secondary, delegate { PeakStats.Reset(); RefreshDiag(); });
             return p;

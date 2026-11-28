@@ -516,6 +516,102 @@ namespace ProSystemMonitor
             catch { }
         }
 
+        public static bool IsPawnIoInstalled()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
+                    return k != null;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>PawnIO sürücüsünü pencere açmadan arka planda sessizce kurar (yerel dosya, GitHub indirimi veya winget).</summary>
+        public static void InstallPawnIoSilentAsync(Control uiHost, Action<bool, string> onDone)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err = null;
+                string tempExe = null;
+                try
+                {
+                    if (!IsPawnIoInstalled())
+                    {
+                        string localExe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PawnIO_setup.exe");
+                        string exePath = File.Exists(localExe) ? localExe : null;
+
+                        if (exePath == null)
+                        {
+                            tempExe = Path.Combine(Path.GetTempPath(), "OnMon_PawnIO_setup.exe");
+                            try
+                            {
+                                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
+                                using (var wc = new WebClient())
+                                {
+                                    wc.Headers[HttpRequestHeader.UserAgent] = "OnMon-Setup";
+                                    wc.DownloadFile("https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe", tempExe);
+                                }
+                                if (File.Exists(tempExe) && new FileInfo(tempExe).Length > 10000) exePath = tempExe;
+                            }
+                            catch (Exception ex) { err = ex.Message; }
+                        }
+
+                        if (exePath != null)
+                        {
+                            bool admin = IsAdministrator();
+                            var psi = new ProcessStartInfo(exePath, "-install -silent")
+                            {
+                                UseShellExecute = !admin,
+                                CreateNoWindow = true,
+                                WindowStyle = ProcessWindowStyle.Hidden
+                            };
+                            if (!admin) psi.Verb = "runas";
+                            using (Process p = Process.Start(psi))
+                            {
+                                if (p != null) p.WaitForExit(120000);
+                            }
+                        }
+
+                        if (!IsPawnIoInstalled())
+                        {
+                            try
+                            {
+                                var wpsi = new ProcessStartInfo("winget.exe", "install --id namazso.PawnIO -e --silent --accept-source-agreements --accept-package-agreements")
+                                {
+                                    UseShellExecute = false,
+                                    CreateNoWindow = true,
+                                    WindowStyle = ProcessWindowStyle.Hidden
+                                };
+                                using (Process wp = Process.Start(wpsi))
+                                {
+                                    if (wp != null) wp.WaitForExit(120000);
+                                }
+                            }
+                            catch (Exception ex) { if (string.IsNullOrEmpty(err)) err = ex.Message; }
+                        }
+                    }
+                }
+                catch (Exception ex) { err = ex.Message; }
+                finally
+                {
+                    if (tempExe != null) { try { if (File.Exists(tempExe)) File.Delete(tempExe); } catch { } }
+                }
+
+                bool ok = IsPawnIoInstalled();
+                if (onDone != null)
+                {
+                    try
+                    {
+                        if (uiHost != null && !uiHost.IsDisposed && uiHost.IsHandleCreated)
+                            uiHost.BeginInvoke((MethodInvoker)delegate { onDone(ok, err); });
+                        else
+                            onDone(ok, err);
+                    }
+                    catch { }
+                }
+            });
+        }
+
         public static bool IsAdministrator()
         {
             try
@@ -596,14 +692,79 @@ namespace ProSystemMonitor
             }
         }
 
+        public static string GetLanIp()
+        {
+            try
+            {
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback || ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                    foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
+                    {
+                        if (ua.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ua.Address))
+                        {
+                            string s = ua.Address.ToString();
+                            if (s.StartsWith("192.168.") || s.StartsWith("10.") || s.StartsWith("172.")) return s;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return "127.0.0.1";
+        }
+
+        private static bool IsLanHost(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            if (host == "127.0.0.1" || host == "localhost" || host == "::1") return true;
+            IPAddress ip;
+            if (!IPAddress.TryParse(host, out ip) || ip.AddressFamily != AddressFamily.InterNetwork) return false;
+            byte[] b = ip.GetAddressBytes();
+            return b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] <= 31);
+        }
+
+        public static void RestartHttpServer()
+        {
+            try
+            {
+                if (_listener != null)
+                {
+                    try { _listener.Stop(); } catch { }
+                    try { _listener.Close(); } catch { }
+                    _listener = null;
+                }
+            }
+            catch { }
+            new Thread(HttpServerLoop) { IsBackground = true }.Start();
+        }
+
         private static void HttpServerLoop()
         {
             try
             {
                 _listener = new HttpListener();
-                _listener.Prefixes.Add("http://127.0.0.1:" + Port + "/");
-                _listener.Prefixes.Add("http://localhost:" + Port + "/");
-                _listener.Start();
+                bool boundWildcard = false;
+                if (AppPrefs.LanWebEnabled)
+                {
+                    try
+                    {
+                        _listener.Prefixes.Add("http://+:" + Port + "/");
+                        _listener.Start();
+                        boundWildcard = true;
+                    }
+                    catch
+                    {
+                        try { _listener.Close(); } catch { }
+                        _listener = new HttpListener();
+                    }
+                }
+                if (!boundWildcard)
+                {
+                    _listener.Prefixes.Add("http://127.0.0.1:" + Port + "/");
+                    _listener.Prefixes.Add("http://localhost:" + Port + "/");
+                    _listener.Start();
+                }
             }
             catch
             {
@@ -618,7 +779,7 @@ namespace ProSystemMonitor
             }
 
             // Tek bir bozuk istek tüm sunucuyu kapatmasın: her istek kendi try/catch'inde.
-            while (_running && _listener.IsListening)
+            while (_running && _listener != null && _listener.IsListening)
             {
                 try
                 {
@@ -635,13 +796,14 @@ namespace ProSystemMonitor
         {
             try
             {
-                // Yalnızca yerel istekler: DNS-rebinding ve başka sitelerden gelen çapraz istekleri engelle
+                // Yalnızca yerel (veya LanWebEnabled açıksa yerel ağ) istekler
                 string hostOnly = (ctx.Request.UserHostName ?? "").Split(new[] { ':' })[0].ToLowerInvariant();
                 string origin = ctx.Request.Headers["Origin"];
-                bool hostOk = hostOnly == "127.0.0.1" || hostOnly == "localhost";
+                bool hostOk = hostOnly == "127.0.0.1" || hostOnly == "localhost" || (AppPrefs.LanWebEnabled && IsLanHost(hostOnly));
                 bool originOk = string.IsNullOrEmpty(origin) ||
                                 origin.StartsWith("http://127.0.0.1:" + Port, StringComparison.OrdinalIgnoreCase) ||
-                                origin.StartsWith("http://localhost:" + Port, StringComparison.OrdinalIgnoreCase);
+                                origin.StartsWith("http://localhost:" + Port, StringComparison.OrdinalIgnoreCase) ||
+                                (AppPrefs.LanWebEnabled && origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
                 if (!hostOk || !originOk)
                 {
                     ctx.Response.StatusCode = 403;
@@ -699,7 +861,8 @@ namespace ProSystemMonitor
                 }
 
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string htmlPath = Path.Combine(baseDir, "wwwroot", "index.html");
+                string pageFile = (path == "/overlay" || path == "/obs") ? "overlay.html" : "index.html";
+                string htmlPath = Path.Combine(baseDir, "wwwroot", pageFile);
                 if (File.Exists(htmlPath))
                 {
                     byte[] htmlBytes = File.ReadAllBytes(htmlPath);
@@ -927,21 +1090,25 @@ namespace ProSystemMonitor
                 if (_trayIcon == null) return;
                 ContextMenuStrip oldMenu = _trayIcon.ContextMenuStrip;
                 var menu = new ContextMenuStrip();
+                Color acc = (Dash != null && !Dash.IsDisposed && Dash._th != null) ? Dash._th.A1 : Color.FromArgb(255, 74, 0);
+                ModernUi.StyleMenu(menu, acc);
 
-                var open2ndItem = new ToolStripMenuItem(L.T("Panoyu Aç (yerel, 2. monitör)", "Open Dashboard (local, 2nd monitor)"));
-                open2ndItem.Font = new Font(open2ndItem.Font, FontStyle.Bold);
+                var hdrItem = new ToolStripMenuItem("ONMON · v" + Updater.AppVersion) { Tag = "hdr", Enabled = false, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold), Padding = new Padding(2, 4, 2, 4) };
+                menu.Items.Add(hdrItem);
+                menu.Items.Add(new ToolStripSeparator());
+
+                var open2ndItem = new ToolStripMenuItem(L.T("Panoyu Aç", "Open Dashboard"));
+                open2ndItem.Font = new Font(menu.Font, FontStyle.Bold);
                 open2ndItem.Click += (s, e) => LaunchDashboardOnSecondMonitor();
 
-                var studioItem = new ToolStripMenuItem(L.T("🎨 Düzen Stüdyosu…", "🎨 Layout Studio…"));
-                studioItem.Click += (s, e) => { if (Dash != null && !Dash.IsDisposed) _ui.BeginInvoke((MethodInvoker)delegate { Dash.OpenStudio(); }); };
+                var settingsItem = new ToolStripMenuItem(L.T("⚙ Ayarlar…", "⚙ Settings…"));
+                settingsItem.Click += (s, e) => _ui.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (Dash == null || Dash.IsDisposed) Dash = new DashboardForm();
+                    Dash.OpenSettings();
+                });
 
-                var galleryItem = new ToolStripMenuItem(L.T("📁 Düzen Galerisi / Düzen Ekle…", "📁 Layout Gallery / Import…"));
-                galleryItem.Click += (s, e) => { if (Dash != null && !Dash.IsDisposed) _ui.BeginInvoke((MethodInvoker)delegate { Dash.OpenGallery(); }); };
-
-                var openBrowserItem = new ToolStripMenuItem(L.T("Tarayıcıda Aç (127.0.0.1:" + Port + ")", "Open in Browser (127.0.0.1:" + Port + ")"));
-                openBrowserItem.Click += (s, e) => LaunchBrowserDashboard();
-
-                var overlayItem = new ToolStripMenuItem(L.T("🎮 Mini Overlay HUD (Köşe Çubuğu)", "🎮 Mini Overlay HUD (Corner Strip)")) { Checked = AppPrefs.OverlayEnabled };
+                var overlayItem = new ToolStripMenuItem(L.T("Mini Overlay HUD", "Mini Overlay HUD")) { Checked = AppPrefs.OverlayEnabled };
                 overlayItem.Click += (s, e) =>
                 {
                     AppPrefs.OverlayEnabled = !AppPrefs.OverlayEnabled;
@@ -950,20 +1117,47 @@ namespace ProSystemMonitor
                     SyncOverlay();
                 };
 
-                var resetPeakItem = new ToolStripMenuItem(L.T("🔄 Oturum Peak Değerlerini Sıfırla", "🔄 Reset Session Peaks"));
-                resetPeakItem.Click += (s, e) => { PeakStats.Reset(); ShowBalloon(L.T("Oturum Min/Maks değerleri sıfırlandı.", "Session Min/Max peak stats reset.")); };
+                var studioItem = new ToolStripMenuItem(L.T("🎨 Düzen Stüdyosu…", "🎨 Layout Studio…"));
+                studioItem.Click += (s, e) => { if (Dash != null && !Dash.IsDisposed) _ui.BeginInvoke((MethodInvoker)delegate { Dash.OpenStudio(); }); };
 
-                var wizardItem = new ToolStripMenuItem(L.T("✨ İlk Kurulum Sihirbazı…", "✨ Setup Wizard…"));
-                wizardItem.Click += (s, e) => _ui.BeginInvoke((MethodInvoker)delegate { new OnboardingForm(Dash).Show(); });
+                var galleryItem = new ToolStripMenuItem(L.T("📁 Düzen Galerisi…", "📁 Layout Gallery…"));
+                galleryItem.Click += (s, e) => { if (Dash != null && !Dash.IsDisposed) _ui.BeginInvoke((MethodInvoker)delegate { Dash.OpenGallery(); }); };
 
-                var dumpItem = new ToolStripMenuItem(L.T("Sensör Listesini Kaydet (sensorler.txt)", "Save Sensor Dump (sensorler.txt)"));
-                dumpItem.Click += (s, e) => { if (_collector != null) _collector.RequestSensorDump(); };
+                var sndItem = new ToolStripMenuItem(L.T("🔊 Ses Cihazı", "🔊 Audio Output"));
+                ModernUi.ApplyRoundedPopup(sndItem.DropDown);
+                sndItem.DropDownOpening += (s, e) =>
+                {
+                    sndItem.DropDownItems.Clear();
+                    AudioSwitch.Refresh();
+                    foreach (AudioDevice d in AudioSwitch.Devices)
+                    {
+                        AudioDevice dd = d;
+                        var it = new ToolStripMenuItem(d.Name) { Checked = d.IsDefault };
+                        it.Click += (s2, e2) => ThreadPool.QueueUserWorkItem(x => AudioSwitch.SetDefault(dd.Id));
+                        sndItem.DropDownItems.Add(it);
+                    }
+                    if (sndItem.DropDownItems.Count == 0) sndItem.DropDownItems.Add(new ToolStripMenuItem(L.T("Cihaz bulunamadı", "No device found")) { Enabled = false });
+                };
+                sndItem.DropDownItems.Add("...");
 
-                try { AlertsEnabled = !File.Exists(AlertFlagPath); } catch { }
-                var alertItem = new ToolStripMenuItem(L.T(
-                    "Isı & Sistem Uyarıları (CPU " + AppPrefs.FmtTemp(AppPrefs.AlertCpu) + " / GPU " + AppPrefs.FmtTemp(AppPrefs.AlertGpu) + ")",
-                    "Thermal & System Alerts (CPU " + AppPrefs.FmtTemp(AppPrefs.AlertCpu) + " / GPU " + AppPrefs.FmtTemp(AppPrefs.AlertGpu) + ")")) { Checked = AlertsEnabled };
-                alertItem.Click += (s, e) => { SetAlertsEnabled(!AlertsEnabled); alertItem.Checked = AlertsEnabled; };
+                // Secondary / Tools submenu
+                var moreItem = new ToolStripMenuItem(L.T("⋯ Diğer", "⋯ More"));
+                ModernUi.ApplyRoundedPopup(moreItem.DropDown);
+
+                var openBrowserItem = new ToolStripMenuItem(L.T("Tarayıcıda Aç (127.0.0.1:" + Port + ")", "Open in Browser (127.0.0.1:" + Port + ")"));
+                openBrowserItem.Click += (s, e) => LaunchBrowserDashboard();
+
+                var edgeItem = new ToolStripMenuItem(L.T("Edge Uygulaması Olarak Aç", "Open as Edge App"));
+                edgeItem.Click += (s, e) => LaunchEdgeDashboard();
+
+                var langItem = new ToolStripMenuItem(L.T("🌐 Dil / Language", "🌐 Language"));
+                ModernUi.ApplyRoundedPopup(langItem.DropDown);
+                var trIt = new ToolStripMenuItem("Türkçe") { Checked = !L.IsEn };
+                var enIt = new ToolStripMenuItem("English") { Checked = L.IsEn };
+                trIt.Click += (s, e) => L.Set("tr", Dash);
+                enIt.Click += (s, e) => L.Set("en", Dash);
+                langItem.DropDownItems.Add(trIt);
+                langItem.DropDownItems.Add(enIt);
 
                 var autoItem = new ToolStripMenuItem(L.T("Windows ile Başlat", "Start with Windows"));
                 autoItem.Click += (s, e) =>
@@ -980,60 +1174,61 @@ namespace ProSystemMonitor
                 };
                 menu.Opening += (s, e) => { try { autoItem.Checked = IsAutostartEnabled(); } catch { } };
 
-                var langItem = new ToolStripMenuItem("🌐 Dil / Language");
-                var trIt = new ToolStripMenuItem("Türkçe") { Checked = !L.IsEn };
-                var enIt = new ToolStripMenuItem("English") { Checked = L.IsEn };
-                trIt.Click += (s, e) => L.Set("tr", Dash);
-                enIt.Click += (s, e) => L.Set("en", Dash);
-                langItem.DropDownItems.Add(trIt);
-                langItem.DropDownItems.Add(enIt);
+                try { AlertsEnabled = !File.Exists(AlertFlagPath); } catch { }
+                var alertItem = new ToolStripMenuItem(L.T("Isı & Sistem Uyarıları", "Thermal & System Alerts")) { Checked = AlertsEnabled };
+                alertItem.Click += (s, e) => { SetAlertsEnabled(!AlertsEnabled); alertItem.Checked = AlertsEnabled; };
 
-                menu.Items.Add(open2ndItem);
-                menu.Items.Add(overlayItem);
-                menu.Items.Add(studioItem);
-                menu.Items.Add(galleryItem);
-                menu.Items.Add(L.T("Edge ile Aç (daha çok RAM)", "Open in Edge App (higher RAM)"), null, (s, e) => LaunchEdgeDashboard());
-                menu.Items.Add(openBrowserItem);
-                menu.Items.Add(resetPeakItem);
-                menu.Items.Add(wizardItem);
+                var resetPeakItem = new ToolStripMenuItem(L.T("Oturum Peak Değerlerini Sıfırla", "Reset Session Peaks"));
+                resetPeakItem.Click += (s, e) => { PeakStats.Reset(); ShowBalloon(L.T("Oturum Min/Maks değerleri sıfırlandı.", "Session Min/Max peak stats reset.")); };
 
-                var sndItem = new ToolStripMenuItem(L.T("Ses Cihazı", "Audio Output"));
-                sndItem.DropDownOpening += (s, e) =>
-                {
-                    sndItem.DropDownItems.Clear();
-                    AudioSwitch.Refresh();
-                    foreach (AudioDevice d in AudioSwitch.Devices)
-                    {
-                        AudioDevice dd = d;
-                        var it = new ToolStripMenuItem(d.Name) { Checked = d.IsDefault };
-                        it.Click += (s2, e2) => ThreadPool.QueueUserWorkItem(x => AudioSwitch.SetDefault(dd.Id));
-                        sndItem.DropDownItems.Add(it);
-                    }
-                    if (sndItem.DropDownItems.Count == 0) sndItem.DropDownItems.Add(new ToolStripMenuItem(L.T("Cihaz bulunamadı", "No device found")) { Enabled = false });
-                };
-                sndItem.DropDownItems.Add("...");
-                menu.Items.Add(sndItem);
-                menu.Items.Add(langItem);
-                menu.Items.Add(new ToolStripSeparator());
+                var dumpItem = new ToolStripMenuItem(L.T("Sensör Listesini Kaydet (sensorler.txt)", "Save Sensor Dump (sensorler.txt)"));
+                dumpItem.Click += (s, e) => { if (_collector != null) _collector.RequestSensorDump(); };
+
+                var wizardItem = new ToolStripMenuItem(L.T("İlk Kurulum Sihirbazı…", "Setup Wizard…"));
+                wizardItem.Click += (s, e) => _ui.BeginInvoke((MethodInvoker)delegate { new OnboardingForm(Dash).Show(); });
+
                 var updItem = new ToolStripMenuItem(L.T("Güncellemeleri Denetle…", "Check for Updates…"));
                 updItem.Click += (s, e) => ThreadPool.QueueUserWorkItem(_ => TrayUpdateCheck());
-                menu.Items.Add(updItem);
-                menu.Items.Add(autoItem);
-                menu.Items.Add(alertItem);
-                menu.Items.Add(dumpItem);
+
+                moreItem.DropDownItems.Add(openBrowserItem);
+                moreItem.DropDownItems.Add(edgeItem);
+                moreItem.DropDownItems.Add(new ToolStripSeparator());
+                moreItem.DropDownItems.Add(langItem);
+                moreItem.DropDownItems.Add(autoItem);
+                moreItem.DropDownItems.Add(alertItem);
+                moreItem.DropDownItems.Add(new ToolStripSeparator());
+                moreItem.DropDownItems.Add(resetPeakItem);
+                moreItem.DropDownItems.Add(dumpItem);
+                moreItem.DropDownItems.Add(wizardItem);
+                moreItem.DropDownItems.Add(updItem);
+
+                menu.Items.Add(open2ndItem);
+                menu.Items.Add(settingsItem);
+                menu.Items.Add(overlayItem);
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(studioItem);
+                menu.Items.Add(galleryItem);
+                menu.Items.Add(sndItem);
+                menu.Items.Add(moreItem);
 
                 if (!IsAdministrator())
                 {
-                    var adminItem = new ToolStripMenuItem(L.T("Yönetici Olarak Yeniden Başlat (tam sensör erişimi)", "Restart as Administrator (full sensor access)"));
+                    var adminItem = new ToolStripMenuItem(L.T("Yönetici Olarak Başlat", "Restart as Administrator"));
                     adminItem.Click += (s, e) => RestartAsAdmin();
                     menu.Items.Add(adminItem);
                 }
 
-                var exitItem = new ToolStripMenuItem(L.T("Çıkış", "Exit"));
+                var exitItem = new ToolStripMenuItem(L.T("Çıkış", "Exit")) { Tag = "danger" };
                 exitItem.Click += (s, e) => ExitAppAsk();
 
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add(exitItem);
+
+                foreach (ToolStripItem item in menu.Items)
+                {
+                    if (item is ToolStripMenuItem && item.Tag as string != "hdr")
+                        item.Padding = new Padding(2, 5, 6, 5);
+                }
 
                 _trayIcon.ContextMenuStrip = menu;
                 if (oldMenu != null) { try { oldMenu.Dispose(); } catch { } }
@@ -1095,26 +1290,24 @@ namespace ProSystemMonitor
         {
             double disp = AppPrefs.ConvertTemp(tempC);
             int val = (int)Math.Round(disp);
-            string txt = val > 99 ? val.ToString(CultureInfo.InvariantCulture) : val.ToString(CultureInfo.InvariantCulture);
-            Color fg = tempC >= 80 ? Color.FromArgb(255, 72, 72) : (tempC >= 65 ? Color.FromArgb(255, 178, 36) : Color.FromArgb(46, 224, 128));
+            string txt = val.ToString(CultureInfo.InvariantCulture);
+            Color fg = tempC >= 80 ? Color.FromArgb(255, 76, 76) : (tempC >= 65 ? Color.FromArgb(255, 180, 40) : Color.FromArgb(46, 224, 136));
             using (var bmp = new Bitmap(32, 32))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                 g.Clear(Color.Transparent);
-                using (var bg = new SolidBrush(Color.FromArgb(245, 16, 18, 24)))
-                using (var pn = new Pen(fg, 2.2f))
+                using (var gp = ModernUi.RoundRect(new RectangleF(1.5f, 1.5f, 29f, 29f), 8f))
+                using (var bg = new SolidBrush(Color.FromArgb(245, 16, 19, 27)))
+                using (var pn = new Pen(fg, 2f))
                 {
-                    g.FillEllipse(bg, 1, 1, 30, 30);
-                    g.DrawEllipse(pn, 1, 1, 30, 30);
+                    g.FillPath(bg, gp);
+                    g.DrawPath(pn, gp);
                 }
-                float fsz = txt.Length >= 3 ? 10.5f : 13f;
+                float fsz = txt.Length >= 3 ? 10f : 12.5f;
                 using (var f = new Font("Segoe UI", fsz, FontStyle.Bold))
-                using (var br = new SolidBrush(fg))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                {
-                    g.DrawString(txt, f, br, new RectangleF(0, 1, 32, 31), sf);
-                }
+                    TextRenderer.DrawText(g, txt, f, new Rectangle(0, 0, 32, 32), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 IntPtr hIcon = bmp.GetHicon();
                 try { return (Icon)Icon.FromHandle(hIcon).Clone(); }
                 finally { Win32Native.DestroyIcon(hIcon); }
@@ -1123,22 +1316,47 @@ namespace ProSystemMonitor
 
         private static Icon CreateRogTrayIcon()
         {
-            using (Bitmap bmp = new Bitmap(32, 32))
-            using (Graphics g = Graphics.FromImage(bmp))
+            using (var bmp = new Bitmap(48, 48))
+            using (var g = Graphics.FromImage(bmp))
             {
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
                 g.Clear(Color.Transparent);
-                using (Brush bg = new SolidBrush(Color.FromArgb(240, 15, 16, 22)))
-                using (Pen border = new Pen(Color.FromArgb(255, 255, 69, 0), 2.5f))
+
+                // Hexagon hardware-monitor emblem
+                float cx = 24f, cy = 24f, r = 21f;
+                var hex = new PointF[6];
+                for (int i = 0; i < 6; i++)
                 {
-                    g.FillEllipse(bg, 2, 2, 28, 28);
-                    g.DrawEllipse(border, 2, 2, 28, 28);
+                    double a = (Math.PI / 180.0) * (60 * i - 90);
+                    hex[i] = new PointF(cx + (float)(r * Math.Cos(a)), cy + (float)(r * Math.Sin(a)));
                 }
-                using (Font f = new Font("Segoe UI", 11, FontStyle.Bold))
-                using (Brush txt = new SolidBrush(Color.FromArgb(255, 255, 130, 0)))
+
+                using (var gp = new System.Drawing.Drawing2D.GraphicsPath())
                 {
-                    g.DrawString("O", f, txt, 7, 5);
+                    gp.AddPolygon(hex);
+                    using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(new RectangleF(3, 3, 42, 42), Color.FromArgb(255, 24, 30, 44), Color.FromArgb(255, 11, 14, 22), 135f))
+                        g.FillPath(bg, gp);
+                    using (var border = new Pen(Color.FromArgb(255, 0, 200, 255), 2.4f) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+                        g.DrawPath(border, gp);
                 }
+
+                // Live telemetry pulse waveform inside hexagon
+                var wave = new[]
+                {
+                    new PointF(9.5f, 25.5f),
+                    new PointF(15.5f, 25.5f),
+                    new PointF(19.0f, 15.0f),
+                    new PointF(23.5f, 33.5f),
+                    new PointF(28.0f, 18.0f),
+                    new PointF(31.5f, 25.5f),
+                    new PointF(38.5f, 25.5f)
+                };
+                using (var glow = new Pen(Color.FromArgb(95, 0, 210, 255), 5.5f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+                    g.DrawLines(glow, wave);
+                using (var line = new Pen(Color.FromArgb(255, 130, 240, 255), 2.8f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+                    g.DrawLines(line, wave);
+
                 IntPtr hIcon = bmp.GetHicon();
                 try { return (Icon)Icon.FromHandle(hIcon).Clone(); }
                 finally { Win32Native.DestroyIcon(hIcon); }
@@ -1156,6 +1374,7 @@ namespace ProSystemMonitor
         public double TotalGb;
         public string Letter;
         public double HealthPct = double.NaN;
+        public double DataWrittenGb = double.NaN;
     }
 
     public class CoreTelemetry
@@ -1226,6 +1445,7 @@ namespace ProSystemMonitor
         private double _cachedBatW = double.NaN;
         private readonly Dictionary<string, double> _cachedDriveTemps = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, double> _cachedDriveHealth = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, double> _cachedDriveWritten = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         private bool _boardNow = true;
         private DateTime _lastBoardPoll = DateTime.MinValue;
         private List<ProcItem> _cachedTopProcs = new List<ProcItem>();
@@ -2223,6 +2443,8 @@ namespace ProSystemMonitor
                   .Append("\",\"usedPct\":").Append(JsonNum(s.Drives[i].UsedPct, "0.0"))
                   .Append(",\"freeGb\":").Append(JsonNum(s.Drives[i].FreeGb, "0.0"))
                   .Append(",\"totalGb\":").Append(JsonNum(s.Drives[i].TotalGb, "0.0"))
+                  .Append(",\"healthPct\":").Append(JsonNum(s.Drives[i].HealthPct, "0"))
+                  .Append(",\"writtenGb\":").Append(JsonNum(s.Drives[i].DataWrittenGb, "0.0"))
                   .Append('}');
             }
             sb.Append("],");
@@ -2773,6 +2995,7 @@ namespace ProSystemMonitor
         {
             double best = double.NaN;
             double health = double.NaN;
+            double writtenGb = double.NaN;
             int bestPrio = -1;
             foreach (ISensor s in hw.Sensors)
             {
@@ -2783,6 +3006,10 @@ namespace ProSystemMonitor
                 {
                     if (vn.Value >= 0 && vn.Value <= 100 && double.IsNaN(health)) health = vn.Value;
                 }
+                if (s.SensorType == SensorType.Data && (Has(n, "Data Written") || Has(n, "Host Writes") || Has(n, "Total Bytes Written")))
+                {
+                    if (vn.Value >= 0 && double.IsNaN(writtenGb)) writtenGb = vn.Value;
+                }
                 if (s.SensorType != SensorType.Temperature) continue;
                 if (Has(n, "Warning") || Has(n, "Critical") || Has(n, "Limit") || Has(n, "Resolution")) continue;
                 if (vn.Value <= 0 || vn.Value >= 100) continue;
@@ -2792,6 +3019,7 @@ namespace ProSystemMonitor
             }
             if (!double.IsNaN(best)) _cachedDriveTemps[hw.Name] = best;
             if (!double.IsNaN(health)) _cachedDriveHealth[hw.Name] = health;
+            if (!double.IsNaN(writtenGb)) _cachedDriveWritten[hw.Name] = writtenGb;
         }
 
         private void ReadMemory(IHardware hw)
@@ -2841,10 +3069,11 @@ namespace ProSystemMonitor
 
             foreach (string dName in names)
             {
-                double t, hp;
+                double t, hp, wg;
                 if (!TryGetDriveMap(_cachedDriveTemps, dName, out t)) t = double.NaN;
                 if (!TryGetDriveMap(_cachedDriveHealth, dName, out hp)) hp = double.NaN;
-                drives.Add(new DriveTelemetry { Name = dName, TempC = t, HealthPct = hp });
+                if (!TryGetDriveMap(_cachedDriveWritten, dName, out wg)) wg = double.NaN;
+                drives.Add(new DriveTelemetry { Name = dName, TempC = t, HealthPct = hp, DataWrittenGb = wg });
             }
             return drives;
         }

@@ -352,6 +352,12 @@ namespace ProSystemMonitor
                     using (var ab = new SolidBrush(Color.FromArgb(220, AccC))) e.Graphics.FillRectangle(ab, ar);
                     TextRenderer.DrawText(e.Graphics, actTxt, bf, ar, Color.Black, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
+                if (!LicenseManager.IsPro && (!meta.BuiltIn || !LicenseManager.IsFreeLayout(meta.Id)))
+                {
+                    var pr = new Rectangle(pic.Width - 40, 4, 36, 16);
+                    using (var pb = new SolidBrush(Color.FromArgb(230, 245, 158, 11))) e.Graphics.FillRectangle(pb, pr);
+                    TextRenderer.DrawText(e.Graphics, "PRO", bf, pr, Color.Black, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                }
             };
             pic.DoubleClick += delegate { ApplyCard(meta); };
             card.Controls.Add(pic);
@@ -418,6 +424,10 @@ namespace ProSystemMonitor
 
         private void ApplyCard(LayoutMeta meta)
         {
+            if (!LicenseManager.IsPro && (!meta.BuiltIn || !LicenseManager.IsFreeLayout(meta.Id)))
+            {
+                if (!LicenseManager.RequirePro(FindForm(), meta.Name)) return;
+            }
             if (meta.BuiltIn)
                 _d.SetLayout(meta.Id);
             else
@@ -579,6 +589,7 @@ namespace ProSystemMonitor
 
         private void DownloadAndApplyCommunity(CommunityItem item)
         {
+            if (!LicenseManager.RequirePro(FindForm(), L.T("Topluluk Galerisi", "Community Gallery"))) return;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try

@@ -179,6 +179,7 @@ namespace ProSystemMonitor
 
             Wd("mem", "Bellek", "Memory", cSysTr, cSysEn, 450, 250, 220, 120, (r, s) => PMem(r, s));
             Wd("disks", "Diskler", "Disks", cSysTr, cSysEn, 500, 250, 220, 120, (r, s) => PDisks(r, s));
+            Wd("diskhealth", "Disk Sağlığı (S.M.A.R.T.)", "Disk Health (S.M.A.R.T.)", cSysTr, cSysEn, 500, 260, 240, 130, (r, s) => PDiskHealth(r, s));
             Wd("net", "Ağ", "Network", cSysTr, cSysEn, 450, 250, 220, 120, (r, s) => PNet(r, s));
             Wd("procs", "İşlemler", "Processes", cSysTr, cSysEn, 380, 234, 220, 120, (r, s) => PProcs(r, s));
             Wd("apps", "Uygulamalar", "Top Apps", cSysTr, cSysEn, 360, 338, 240, 200, (r, s) => PApps(r, s));
